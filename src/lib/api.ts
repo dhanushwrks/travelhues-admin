@@ -5,6 +5,8 @@ import type {
   FlightDealStorySuggestion,
   HueAd,
   Itinerary,
+  Listing,
+  ListingAnalytics,
   Settings,
   Spot,
   SpotCatalogItem,
@@ -181,6 +183,20 @@ export const adminApi = {
     api<HueAd>(`/admin/hue-ads/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   archiveHueAd: (id: string) =>
     api<HueAd>(`/admin/hue-ads/${id}/archive`, { method: "POST" }),
+  listings: (query?: { kind?: string; status?: string }) => {
+    const params = new URLSearchParams();
+    if (query?.kind) params.set("kind", query.kind);
+    if (query?.status) params.set("status", query.status);
+    const text = params.toString();
+    return api<Listing[]>(`/admin/listings${text ? `?${text}` : ""}`);
+  },
+  listingAnalytics: () => api<ListingAnalytics>("/admin/listings/analytics"),
+  createListing: (body: Partial<Listing>) =>
+    api<Listing>("/admin/listings", { method: "POST", body: JSON.stringify(body) }),
+  updateListing: (id: string, body: Partial<Listing>) =>
+    api<Listing>(`/admin/listings/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  archiveListing: (id: string) =>
+    api<Listing>(`/admin/listings/${id}/archive`, { method: "POST" }),
   flightDealSuggestions: (destinationCity: string, country: string) => {
     const params = new URLSearchParams();
     if (destinationCity) params.set("destinationCity", destinationCity);

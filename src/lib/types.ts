@@ -183,3 +183,44 @@ export type HueAd = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type ListingKind = "stay" | "activity";
+
+export type Listing = {
+  id: string;
+  kind: ListingKind;
+  title: string;
+  summary: string;
+  imageUrl: string;
+  partnerName: string;
+  city: string;
+  country: string;
+  lat: number;
+  lng: number;
+  priceInr: number;
+  priceUnit: "night" | "person";
+  rating: number;
+  reviewCount: number;
+  tags: string[];
+  affiliateUrl: string;
+  subIdParam: string;
+  status: HueAdStatus;
+  priority: number;
+  externalId: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ListingAnalytics = {
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  listings: {
+    listingId: string;
+    title: string;
+    kind: ListingKind;
+    impressions: number;
+    clicks: number;
+    ctr: number;
+  }[];
+};
