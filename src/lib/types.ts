@@ -163,3 +163,23 @@ export type FlightDealStorySuggestion = {
   destination: string;
   country: string;
 };
+
+export type HueAdStatus = "draft" | "published" | "archived";
+
+export type HueAd = {
+  id: string;
+  partnerName: string;
+  partnerAvatarUrl: string;
+  category: string;
+  headline: string;
+  body: string;
+  imageUrl: string;
+  videoUrl: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  status: HueAdStatus;
+  priority: number;
+  externalId: string;
+  createdAt: string;
+  updatedAt: string;
+};

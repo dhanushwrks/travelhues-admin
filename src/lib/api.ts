@@ -3,6 +3,7 @@ import type {
   FlightDeal,
   FlightDealImportResult,
   FlightDealStorySuggestion,
+  HueAd,
   Itinerary,
   Settings,
   Spot,
@@ -172,6 +173,14 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  hueAds: (status?: string) =>
+    api<HueAd[]>(`/admin/hue-ads${status ? `?status=${status}` : ""}`),
+  createHueAd: (body: Partial<HueAd>) =>
+    api<HueAd>("/admin/hue-ads", { method: "POST", body: JSON.stringify(body) }),
+  updateHueAd: (id: string, body: Partial<HueAd>) =>
+    api<HueAd>(`/admin/hue-ads/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  archiveHueAd: (id: string) =>
+    api<HueAd>(`/admin/hue-ads/${id}/archive`, { method: "POST" }),
   flightDealSuggestions: (destinationCity: string, country: string) => {
     const params = new URLSearchParams();
     if (destinationCity) params.set("destinationCity", destinationCity);
