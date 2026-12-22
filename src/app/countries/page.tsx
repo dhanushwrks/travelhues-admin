@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import { Field, Notice, PrimaryButton, controlClass } from "@/components/fields";
+import { BareButton, Notice, PrimaryButton } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { Badge, Card, Empty, Loading, PageHead, SearchBox } from "@/components/page-parts";
 import { adminApi, apiBase } from "@/lib/api";
 import type { Settings } from "@/lib/types";
 
@@ -92,82 +94,83 @@ export default function CountriesPage() {
   }
 
   if (!settings) {
-    return error ? <p className="text-sm text-red">{error}</p> : <p className="text-sm">Loading countries</p>;
+    return (
+      <div className="grid gap-5">
+        <PageHead title="Countries" />
+        {error ? <Notice error={error} saved="" /> : <Loading rows={3} />}
+      </div>
+    );
   }
 
   return (
-    <div className="grid gap-8">
-      <div className="flex items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="text-3xl font-medium tracking-tight">Countries</h1>
-          <p className="max-w-md text-sm leading-6 text-ink/75">
-            Creators can start a story or a short only in a country that is open.
-          </p>
-        </div>
-        <PrimaryButton type="button" onClick={() => void onSave()} disabled={pending || !dirty}>
-          {pending ? "Saving" : "Save countries"}
-        </PrimaryButton>
-      </div>
+    <div className="grid gap-5">
+      <PageHead
+        title="Countries"
+        actions={
+          <PrimaryButton type="button" onClick={() => void onSave()} disabled={pending || !dirty}>
+            {pending ? "Saving" : "Save countries"}
+          </PrimaryButton>
+        }
+      >
+        Creators can start a story or a short only in a country that is open.
+      </PageHead>
       <Notice error={error} saved={saved} />
-      <section className="grid gap-3">
-        <h2 className="text-sm text-ink/70">Open</h2>
-        {openCodes.length === 0 ? (
-          <p className="text-sm">None open. Creators cannot publish until a country is open.</p>
-        ) : (
-          <ul className="divide-y divide-line border-y border-line">
-            {openCodes.map((code) => (
-              <li key={code} className="flex items-center justify-between gap-4 py-3">
-                <span>
-                  {flagOf({ code, name: names.get(code) ?? code })} {names.get(code) ?? code}
-                </span>
-                <button
-                  type="button"
-                  className="text-sm text-ink/70"
-                  onClick={() => {
-                    setSaved("");
-                    setOpenCodes(openCodes.filter((item) => item !== code));
-                  }}
-                >
-                  Close
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <Field label="Add a country">
-        <input
-          className={controlClass}
-          value={query}
-          placeholder="Find a country"
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </Field>
-      {needle && matches.length === 0 ? (
-        <p className="text-sm text-ink/70">No country to add for that search.</p>
-      ) : null}
-      {matches.length > 0 ? (
-        <ul className="divide-y divide-line border-y border-line">
-          {matches.map((country) => (
-            <li key={country.code}>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between gap-4 py-3 text-left"
-                onClick={() => {
-                  setSaved("");
-                  setOpenCodes([...openCodes, country.code]);
-                  setQuery("");
-                }}
-              >
-                <span>
-                  {flagOf(country)} {country.name}
-                </span>
-                <span className="text-sm text-ink/70">Open</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card title="Open" description={openCodes.length === 0 ? undefined : dirty ? "Not saved yet" : "Creators can publish here"} flush>
+          {openCodes.length === 0 ? (
+            <Empty icon="globe" title="No country is open">
+              Creators cannot publish until you open one.
+            </Empty>
+          ) : (
+            <ul className="divide-y divide-line border-t border-line">
+              {openCodes.map((code) => (
+                <li key={code} className="flex items-center gap-3 px-5 py-2.5">
+                  <span aria-hidden className="text-xl">
+                    {flagOf({ code, name: names.get(code) ?? code })}
+                  </span>
+                  <span className="flex-1 font-medium">{names.get(code) ?? code}</span>
+                  {savedCodes.includes(code) ? null : <Badge tone="warn">New</Badge>}
+                  <BareButton
+                    type="button"
+                    aria-label={`Close ${names.get(code) ?? code}`}
+                    onClick={() => {
+                      setSaved("");
+                      setOpenCodes(openCodes.filter((item) => item !== code));
+                    }}
+                  >
+                    Close
+                  </BareButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Open another">
+          <div className="grid gap-3">
+            <SearchBox label="Find a country" value={query} onChange={setQuery} />
+            {needle && matches.length === 0 ? <p className="text-[13px] text-muted">No country to add for that search.</p> : null}
+            <ul className="grid gap-1 empty:hidden">
+              {matches.map((country) => (
+                <li key={country.code}>
+                  <button
+                    type="button"
+                    className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-canvas"
+                    onClick={() => {
+                      setSaved("");
+                      setOpenCodes([...openCodes, country.code]);
+                      setQuery("");
+                    }}
+                  >
+                    <span aria-hidden>{flagOf(country)}</span>
+                    <span className="flex-1">{country.name}</span>
+                    <Icon name="plus" className="size-4 text-muted" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -9,14 +9,14 @@ npm install
 npm run dev -- --port 3002
 ```
 
-Set `NEXT_PUBLIC_API_URL` in `.env.local` if the API is not on port 4000. Authenticate with the API `ADMIN_TOKEN`.
+Set `NEXT_PUBLIC_API_URL` in `.env.local` if the API is not on port 4000. Sign in with the email and password set on the API (`ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`).
 
 ## Code map
 
 | Area | Path |
 |------|------|
 | Routes | `src/app/` |
-| UI | `src/components/` |
+| UI | `src/components/` (shared parts: see admin-controls) |
 | API helpers | `src/lib/` |
 
 ## Related

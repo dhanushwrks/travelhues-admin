@@ -2,25 +2,67 @@
 
 :root {
   --ink: #12232a;
-  --mist: #d5e3e6;
-  --paper: #f7faf9;
+  --muted: #4a6168;
+  --canvas: #edf2f3;
+  --mist: #e2ebed;
+  --paper: #ffffff;
+  --line: #d6e0e3;
   --red: #e12e2f;
-  --line: #b7c9ce;
+  /* Red dark enough for text. */
+  --danger: #b81d1e;
+  --danger-soft: #fdeaea;
+  --good: #17633f;
+  --good-soft: #dff3e8;
+  --warn: #7d5200;
+  --warn-soft: #fcf0d6;
+  --data: #2b7a8c;
 }
 
 @theme inline {
   --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-canvas: var(--canvas);
   --color-mist: var(--mist);
   --color-paper: var(--paper);
-  --color-red: var(--red);
   --color-line: var(--line);
+  --color-red: var(--red);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-data: var(--data);
   --font-sans: var(--font-sora), sans-serif;
+  --animate-toast: toast 4.5s ease both;
+}
+
+@keyframes toast {
+  0% { opacity: 0; transform: translateY(8px); }
+  5%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes toast {
+    0%, 92% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+  }
 }
 
 body {
-  background: var(--mist);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sora), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Wide tables scroll inside their card, never the whole page. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
 }
 
 input,
@@ -29,7 +71,17 @@ select {
   font: inherit;
 }
 
+button:not(:disabled),
+select:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
 :focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--data);
   outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(18 35 42 / 0.45);
 }

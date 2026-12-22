@@ -298,7 +298,8 @@ export type DeskOverview = {
   travellers: number;
   creators: number;
   suspended: number;
-  plans: { total: number; week: number; month: number; shared: number };
+  plans: { total: number; week: number; month: number; shared: number; daily: { day: string; count: number }[] };
+  waiting: number;
   topPlaces: { name: string; count: number }[];
   creatorTrips: number;
   takenDown: number;
@@ -393,6 +394,7 @@ export type TripVideo = {
   source: "upload" | "youtube" | "instagram";
   /** Starts with `/media/` for an upload. */
   url: string;
+  poster: string;
   caption: string;
   sample: boolean;
   hidden: boolean;

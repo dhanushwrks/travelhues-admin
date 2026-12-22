@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { CommissionImport } from "@/components/commission-import";
+import { Notice } from "@/components/fields";
+import { Badge, BarList, Card, Empty, Loading, PageHead } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import type { CommissionTotal, PartnerCommission, PartnerOverview } from "@/lib/types";
 
@@ -44,114 +46,106 @@ export default function PartnersPage() {
   }, [days, version]);
 
   const clicks = data?.partners.reduce((sum, row) => sum + row.clicks, 0) ?? 0;
+  const connected = data?.partners.filter((row) => row.connected).length ?? 0;
 
   return (
-    <div className="grid gap-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="text-3xl font-medium tracking-tight">Partners</h1>
-          <p className="max-w-lg text-sm text-ink/75">
-            Taps on booking links in the app and on the website, and what partners paid for them.
-          </p>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          Show
-          <select
-            className="rounded-md border border-line bg-paper px-3 py-2"
-            value={days}
-            onChange={(event) => setDays(Number(event.target.value))}
-          >
+    <div className="grid gap-5">
+      <PageHead
+        title="Partners"
+        actions={
+          <select aria-label="Time shown" className="min-h-10 rounded-lg border border-line bg-paper px-3 text-[13px]" value={days} onChange={(event) => setDays(Number(event.target.value))}>
             {spans.map((span) => (
               <option key={span} value={span}>
-                last {span} days
+                Last {span} days
               </option>
             ))}
           </select>
-        </label>
-      </div>
-      {error ? <p className="text-sm text-red">{error}</p> : null}
-      {!data && !error ? <p className="text-sm">Loading partners</p> : null}
+        }
+      >
+        Taps on booking links in the app and on the website, and what partners paid for them.
+      </PageHead>
+      <Notice error={error} saved="" />
+      {!data && !error ? <Loading /> : null}
       {data ? (
         <>
-          <section className="grid gap-3">
-            <h2 className="text-xl font-medium">By partner</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="text-ink/70">
-                  <tr className="border-b border-line">
-                    <th className="py-2 pr-4 font-normal">Partner</th>
-                    <th className="py-2 pr-4 text-right font-normal">Clicks</th>
-                    <th className="py-2 pr-4 text-right font-normal">Bookings</th>
-                    <th className="py-2 pr-4 text-right font-normal">Pending</th>
-                    <th className="py-2 pr-4 text-right font-normal">Confirmed</th>
-                    <th className="py-2 text-right font-normal">Cancelled</th>
+          <Card
+            flush
+            title="By partner"
+            description={`${clicks.toLocaleString("en-IN")} clicks in the last ${data.days} days. ${connected} of ${data.partners.length} partners earn. Commissions are everything imported so far.`}
+          >
+            <div className="relative overflow-x-auto border-t border-line">
+              <table className="w-full min-w-[720px] text-left tabular-nums">
+                <thead className="text-xs text-muted">
+                  <tr>
+                    {["Partner", "Clicks", "Bookings", "Pending", "Confirmed", "Cancelled"].map((label, i) => (
+                      <th key={label} className={`py-2.5 font-medium ${i === 0 ? "px-5" : "px-3 text-right last:pr-5"}`}>
+                        {label}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
-                <tbody className="align-top tabular-nums">
+                <tbody>
                   {data.partners.map((row) => (
-                    <tr key={row.key} className="border-b border-line">
-                      <td className="py-3 pr-4">
-                        <span className="block text-base">{row.name}</span>
-                        <span className="block text-ink/70">
-                          {row.connected ? "Earning" : `Not earning yet. Needs ${row.settings.join(" or ")}`}
+                    <tr key={row.key} className="border-t border-line hover:bg-canvas">
+                      <th scope="row" className="px-5 py-3 font-normal">
+                        <span className="flex items-center gap-2 font-medium">
+                          {row.name}
+                          {row.connected ? <Badge tone="good">Earning</Badge> : <Badge>Not connected</Badge>}
                         </span>
-                      </td>
-                      <td className="py-3 pr-4 text-right">{row.clicks}</td>
-                      <td className="py-3 pr-4 text-right">{row.commissions.reduce((sum, item) => sum + item.bookings, 0)}</td>
+                        {row.connected ? null : <span className="block text-xs break-words text-muted">Needs {row.settings.join(" or ")} on the server</span>}
+                      </th>
+                      <td className="px-3 py-3 text-right">{row.clicks}</td>
+                      <td className="px-3 py-3 text-right">{row.commissions.reduce((sum, item) => sum + item.bookings, 0)}</td>
                       <Money totals={row.commissions} state="pending" />
                       <Money totals={row.commissions} state="confirmed" />
-                      <Money totals={row.commissions} state="cancelled" last />
+                      <Money totals={row.commissions} state="cancelled" />
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="text-sm text-ink/70">
-              Clicks are from the last {data.days} days. Commissions are everything imported so far.
-              The settings go in the server’s own settings file, never here.
-            </p>
-          </section>
-          <section className="grid gap-3">
-            <h2 className="text-xl font-medium">By screen</h2>
-            {data.surfaces.length === 0 ? <p className="text-sm text-ink/70">No clicks in this time.</p> : null}
-            <ul className="grid gap-2 text-sm">
-              {data.surfaces.map((row) => (
-                <li key={row.surface} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_3rem] items-center gap-3">
-                  <span className="truncate">{surfaceName(row.surface)}</span>
-                  <span className="h-2 rounded-full bg-ink" style={{ width: `${Math.max(1, (row.clicks / Math.max(1, clicks)) * 100)}%` }} />
-                  <span className="text-right tabular-nums">{row.clicks}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          </Card>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <Card title="Clicks by screen">
+              {data.surfaces.length === 0 ? <p className="text-muted">No clicks in this time.</p> : <BarList rows={data.surfaces.map((row) => ({ name: surfaceName(row.surface), count: row.clicks }))} />}
+            </Card>
+            <Card title="Latest commissions" flush>
+              {latest.length === 0 ? (
+                <Empty icon="link" title="Nothing imported yet">
+                  Import a report below to see commissions here.
+                </Empty>
+              ) : (
+                <ul className="max-h-96 divide-y divide-line overflow-y-auto border-t border-line">
+                  {latest.slice(0, 50).map((row) => (
+                    <li key={row.id} className="flex items-center justify-between gap-4 px-5 py-2.5">
+                      <span className="grid min-w-0">
+                        <span className="truncate font-medium">{row.partnerName}</span>
+                        <span className="truncate text-xs text-muted">
+                          {row.bookingRef}
+                          {row.bookedOn ? `, ${row.bookedOn}` : ""}
+                        </span>
+                      </span>
+                      <span className="grid justify-items-end gap-0.5">
+                        <span className="font-medium tabular-nums">{money(row.amount, row.currency)}</span>
+                        <Badge tone={row.status === "confirmed" ? "good" : row.status === "pending" ? "warn" : "danger"}>{row.status}</Badge>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
           <CommissionImport partners={data.partners} onImported={() => setVersion((value) => value + 1)} />
-          <section className="grid gap-3">
-            <h2 className="text-xl font-medium">Latest commissions</h2>
-            {latest.length === 0 ? <p className="text-sm text-ink/70">Nothing imported yet.</p> : null}
-            <ul className="divide-y divide-line text-sm">
-              {latest.slice(0, 50).map((row) => (
-                <li key={row.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
-                  <span>
-                    {row.partnerName} · {row.bookingRef}
-                    {row.bookedOn ? ` · ${row.bookedOn}` : ""}
-                  </span>
-                  <span className="tabular-nums">
-                    {money(row.amount, row.currency)} · {row.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
         </>
       ) : null}
     </div>
   );
 }
 
-function Money({ totals, state, last }: { totals: CommissionTotal[]; state: "pending" | "confirmed" | "cancelled"; last?: boolean }) {
+function Money({ totals, state }: { totals: CommissionTotal[]; state: "pending" | "confirmed" | "cancelled" }) {
   const shown = totals.filter((item) => item[state] > 0);
   return (
-    <td className={`py-3 text-right ${last ? "" : "pr-4"}`}>
+    <td className="px-3 py-3 text-right last:pr-5">
       {shown.length === 0 ? "0" : shown.map((item) => <span key={item.currency} className="block">{money(item[state], item.currency)}</span>)}
     </td>
   );

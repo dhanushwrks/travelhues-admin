@@ -3,9 +3,8 @@
 import { useState } from "react";
 
 import { Field, Notice, PrimaryButton, controlClass } from "@/components/fields";
-import { PageHead } from "@/components/page-parts";
+import { BarList, Card, Loading, PageHead, Switch } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
-import { count } from "@/lib/format";
 import type { AiLimits } from "@/lib/types";
 import { useDesk } from "@/lib/use-desk";
 
@@ -20,87 +19,77 @@ export default function AiPage() {
   const { data, error, saved, pending, run } = useDesk(adminApi.ai);
 
   return (
-    <div className="grid gap-10">
-      <PageHead title="AI use">
-        Planning a trip, asking for ideas and reading a booking each use AI. Limits are for one person for one day, and
-        changes work at once.
-      </PageHead>
+    <div className="grid gap-5">
+      <PageHead title="AI use">Planning a trip, asking for ideas and reading a booking each use AI.</PageHead>
       <Notice error={error} saved={saved} />
-      {!data && !error ? <p className="text-sm">Loading AI use</p> : null}
+      {!data && !error ? <Loading /> : null}
       {data ? (
         <>
-          <section className="grid gap-3">
-            <h2 className="text-xl font-medium">Today</h2>
-            <p className="text-sm">
-              {count(data.today.asks, "request")} from {count(data.today.people, "member")} and {count(data.today.guests, "guest")}, and{" "}
-              {count(data.today.guides, "place guide")} written.
-            </p>
-            {data.today.top.length > 0 ? (
-              <ul className="grid max-w-md gap-1 text-sm">
-                {data.today.top.map((row) => (
-                  <li key={row.username} className="flex justify-between gap-4 border-b border-line py-1.5">
-                    <span>@{row.username}</span>
-                    <span className="tabular-nums">{row.asks}</span>
-                  </li>
+          <Card>
+            <Switch
+              label={data.limits.paused ? "AI is paused for everyone" : "AI is on"}
+              hint="Turn it off if costs jump or answers go wrong. Trips can still be planned with our own suggestions."
+              checked={!data.limits.paused}
+              disabled={pending}
+              onChange={(on) => void run(() => adminApi.saveAi({ ...data.limits, paused: !on }), on ? "AI is back on" : "AI is paused")}
+            />
+          </Card>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <Card title="Today">
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+                {(
+                  [
+                    ["Requests", data.today.asks],
+                    ["Members", data.today.people],
+                    ["Guests", data.today.guests],
+                    ["Place guides", data.today.guides],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-[13px] text-muted">{label}</dt>
+                    <dd className="text-xl font-semibold tracking-tight">{value.toLocaleString("en-IN")}</dd>
+                  </div>
                 ))}
-              </ul>
-            ) : null}
-          </section>
-          <section className="grid gap-3">
-            <h2 className="text-xl font-medium">{data.limits.paused ? "AI is paused" : "Pause AI"}</h2>
-            <p className="max-w-lg text-sm leading-6 text-ink/75">
-              Use this if costs jump or answers go wrong. Trips can still be planned with our own suggestions.
-            </p>
-            <div>
-              <PrimaryButton
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  void run(() => adminApi.saveAi({ ...data.limits, paused: !data.limits.paused }), data.limits.paused ? "AI is back on" : "AI is paused")
-                }
-              >
-                {data.limits.paused ? "Turn AI back on" : "Pause AI for everyone"}
-              </PrimaryButton>
-            </div>
-          </section>
-          <Limits limits={data.limits} pending={pending} onSave={(limits) => void run(() => adminApi.saveAi(limits), "Saved limits")} />
+              </dl>
+              {data.today.top.length > 0 ? (
+                <div className="mt-6 grid gap-3">
+                  <h3 className="text-[13px] font-medium">Most requests</h3>
+                  <BarList rows={data.today.top.map((row) => ({ name: `@${row.username}`, count: row.asks }))} />
+                </div>
+              ) : null}
+            </Card>
+            <Limits limits={data.limits} pending={pending} onSave={(limits) => run(() => adminApi.saveAi(limits), "Saved limits")} />
+          </div>
         </>
       ) : null}
     </div>
   );
 }
 
-function Limits({ limits, pending, onSave }: { limits: AiLimits; pending: boolean; onSave: (limits: AiLimits) => void }) {
+function Limits({ limits, pending, onSave }: { limits: AiLimits; pending: boolean; onSave: (limits: AiLimits) => Promise<boolean> }) {
   const [typed, setTyped] = useState<Partial<Record<(typeof fields)[number]["key"], string>>>({});
   return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave({ ...limits, ...Object.fromEntries(Object.entries(typed).map(([key, value]) => [key, Number(value)])) });
-      }}
-    >
-      <h2 className="text-xl font-medium">Limits a day</h2>
-      <div className="grid max-w-lg gap-4 sm:grid-cols-2">
-        {fields.map((field) => (
-          <Field key={field.key} label={field.label}>
-            <input
-              type="number"
-              min={1}
-              max={1000}
-              className={controlClass}
-              value={typed[field.key] ?? limits[field.key]}
-              onChange={(event) => setTyped({ ...typed, [field.key]: event.target.value })}
-              required
-            />
-          </Field>
-        ))}
-      </div>
-      <div>
-        <PrimaryButton type="submit" disabled={pending}>
-          Save limits
-        </PrimaryButton>
-      </div>
-    </form>
+    <Card title="Limits for one person a day" description="Changes work at once.">
+      <form
+        className="grid gap-4"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (await onSave({ ...limits, ...Object.fromEntries(Object.entries(typed).map(([key, value]) => [key, Number(value)])) })) setTyped({});
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map((field) => (
+            <Field key={field.key} label={field.label}>
+              <input type="number" min={1} max={1000} className={controlClass} value={typed[field.key] ?? limits[field.key]} onChange={(event) => setTyped({ ...typed, [field.key]: event.target.value })} required />
+            </Field>
+          ))}
+        </div>
+        <div className="flex justify-end">
+          <PrimaryButton type="submit" disabled={pending || Object.keys(typed).length === 0}>
+            Save limits
+          </PrimaryButton>
+        </div>
+      </form>
+    </Card>
   );
 }

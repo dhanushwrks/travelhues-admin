@@ -3,10 +3,56 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { Field, PrimaryButton, controlClass } from "@/components/fields";
-import { clearToken, readToken, signIn } from "@/lib/api";
+import { Field, Notice, PrimaryButton, controlClass } from "@/components/fields";
+import { Icon, type IconName } from "@/components/icon";
+import { adminApi, clearToken, readToken, signIn } from "@/lib/api";
+import { problem } from "@/lib/format";
+import type { DeskOverview } from "@/lib/types";
+
+type Item = { href: string; label: string; icon: IconName; count?: (overview: DeskOverview) => number };
+
+const groups: { label: string; items: Item[] }[] = [
+  { label: "", items: [{ href: "/", label: "Overview", icon: "overview" }] },
+  {
+    label: "People",
+    items: [
+      { href: "/people", label: "Accounts", icon: "people" },
+      { href: "/waitlist", label: "Waitlist", icon: "inbox", count: (row) => row.waiting },
+      { href: "/referrals", label: "Referrals", icon: "heart" },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      { href: "/creator-content", label: "Creator content", icon: "route" },
+      { href: "/videos", label: "Home videos", icon: "video" },
+      { href: "/stories", label: "Stories", icon: "book" },
+      { href: "/categories", label: "Categories", icon: "tag" },
+      { href: "/countries", label: "Countries", icon: "globe" },
+      { href: "/travel-info", label: "Costs and visas", icon: "passport", count: (row) => row.rulesDue.length },
+    ],
+  },
+  {
+    label: "Money",
+    items: [
+      { href: "/money", label: "Fees and payouts", icon: "wallet" },
+      { href: "/partners", label: "Partners", icon: "link" },
+      { href: "/listings", label: "Stays and activities", icon: "bed" },
+      { href: "/flight-deals", label: "Flight deals", icon: "plane" },
+      { href: "/ads", label: "Hues ads", icon: "megaphone" },
+    ],
+  },
+  {
+    label: "App",
+    items: [
+      { href: "/ai", label: "AI use", icon: "spark" },
+      { href: "/settings", label: "Settings", icon: "settings" },
+      { href: "/history", label: "History", icon: "clock" },
+    ],
+  },
+];
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("admin-session", onStoreChange);
@@ -16,92 +62,105 @@ function subscribe(onStoreChange: () => void) {
 export function Desk({ children }: { children: React.ReactNode }) {
   const token = useSyncExternalStore(subscribe, readToken, () => null);
   if (!token) return <Login />;
+  return <Shell>{children}</Shell>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [openAt, setOpenAt] = useState("");
+  const [overview, setOverview] = useState<DeskOverview | null>(null);
+  // Going to a page closes the menu by itself.
+  const open = openAt === pathname;
+
+  useEffect(() => {
+    let active = true;
+    // The numbers are a help, so the menu works without them.
+    adminApi
+      .overview()
+      .then((next) => {
+        if (active) setOverview(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   return (
-    <div className="min-h-dvh bg-mist md:grid md:grid-cols-[220px_minmax(0,1fr)]">
-      <aside className="flex items-center gap-5 bg-ink px-4 py-3 text-paper md:flex-col md:items-stretch md:gap-0 md:px-5 md:py-6">
-        <Link href="/" className="shrink-0">
-          <Image
-            src="/travelhues-mark.png"
-            alt="Travelhues"
-            width={40}
-            height={40}
-            priority
-          />
-        </Link>
-        <nav className="flex min-w-0 flex-1 gap-2 overflow-x-auto md:mt-8 md:flex-none md:flex-col md:gap-1 md:overflow-visible">
-          <RailLink href="/">Desk</RailLink>
-          <RailGroup label="People">
-            <RailLink href="/people">Accounts</RailLink>
-            <RailLink href="/waitlist">Waitlist</RailLink>
-            <RailLink href="/referrals">Referrals</RailLink>
-          </RailGroup>
-          <RailGroup label="Content">
-            <RailLink href="/creator-content">Creator content</RailLink>
-            <RailLink href="/videos">Home videos</RailLink>
-            <RailLink href="/stories">Stories</RailLink>
-            <RailLink href="/categories">Categories</RailLink>
-            <RailLink href="/countries">Countries</RailLink>
-            <RailLink href="/travel-info">Costs and visas</RailLink>
-          </RailGroup>
-          <RailGroup label="Money">
-            <RailLink href="/money">Fees and payouts</RailLink>
-            <RailLink href="/partners">Partners</RailLink>
-            <RailLink href="/listings">Stays and activities</RailLink>
-            <RailLink href="/flight-deals">Flight deals</RailLink>
-            <RailLink href="/ads">Hues ads</RailLink>
-          </RailGroup>
-          <RailGroup label="App">
-            <RailLink href="/ai">AI use</RailLink>
-            <RailLink href="/settings">Settings</RailLink>
-            <RailLink href="/history">History</RailLink>
-          </RailGroup>
-        </nav>
-        <button
-          type="button"
-          className="shrink-0 text-sm text-paper/80 md:mt-8 md:text-left"
-          onClick={() => {
-            clearToken();
-          }}
-        >
-          Sign out
-        </button>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
+      <a href="#main" className="sr-only z-50 rounded-lg bg-paper px-4 py-2 focus:not-sr-only focus:absolute focus:top-3 focus:left-3">
+        Skip to the page
+      </a>
+      <aside
+        className="sticky top-0 z-30 bg-ink text-white lg:flex lg:h-dvh lg:flex-col"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpenAt("");
+        }}
+      >
+        <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-5 lg:pb-4">
+          <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+            <Image src="/travelhues-mark.png" alt="" width={30} height={30} priority />
+            Travelhues
+            <span className="font-normal text-white/65">Admin</span>
+          </Link>
+          <button
+            type="button"
+            aria-label={open ? "Close the menu" : "Open the menu"}
+            aria-expanded={open}
+            aria-controls="menu"
+            className="grid size-10 place-items-center rounded-lg hover:bg-white/10 lg:hidden"
+            onClick={() => setOpenAt(open ? "" : pathname)}
+          >
+            <Icon name={open ? "close" : "menu"} className="size-5" />
+          </button>
+        </div>
+        <div id="menu" className={`${open ? "flex" : "hidden"} max-h-[calc(100dvh-4rem)] flex-col overflow-y-auto px-3 pb-4 lg:flex lg:max-h-none lg:min-h-0 lg:flex-1`}>
+          <nav aria-label="Admin" className="grid gap-4">
+            {groups.map((group) => (
+              <div key={group.label} role="group" aria-label={group.label || "Start"} className="grid gap-0.5">
+                {group.label ? <p className="px-3 pb-1 text-xs text-white/60">{group.label}</p> : null}
+                {group.items.map((item) => (
+                  <NavLink key={item.href} item={item} active={item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`)} count={overview ? (item.count?.(overview) ?? 0) : 0} />
+                ))}
+              </div>
+            ))}
+          </nav>
+          <button type="button" className="mt-4 flex min-h-9 items-center gap-3 rounded-lg px-3 text-[13px] text-white/75 hover:bg-white/10 hover:text-white lg:mt-auto" onClick={clearToken}>
+            <Icon name="out" />
+            Sign out
+          </button>
+        </div>
       </aside>
-      <main className="px-5 py-8 md:px-12 md:py-10">
-        <div className="mx-auto w-full max-w-[880px]">{children}</div>
+      <main id="main" className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <div className="mx-auto w-full max-w-[1160px]">{children}</div>
       </main>
     </div>
   );
 }
 
-function RailGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="contents md:mt-5 md:grid md:gap-0.5">
-      <span className="hidden px-3 pb-1 text-xs text-paper/60 md:block">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function RailLink({ href, children }: { href: string; children: string }) {
-  const pathname = usePathname();
-  const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+function NavLink({ item, active, count }: { item: Item; active: boolean; count: number }) {
   return (
     <Link
-      href={href}
-      className={`shrink-0 rounded-md px-2 py-1.5 text-sm whitespace-nowrap md:border-l-2 md:px-3 ${
-        active
-          ? "bg-white/10 text-white md:border-red"
-          : "text-paper/70 md:border-transparent"
-      }`}
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-9 items-center gap-3 rounded-lg px-3 text-[13px] ${active ? "bg-white/15 font-medium text-white" : "text-white/75 hover:bg-white/8 hover:text-white"}`}
     >
-      {children}
+      <Icon name={item.icon} />
+      {item.label}
+      {count > 0 ? (
+        <span className="ml-auto rounded-full bg-white/15 px-2 text-xs text-white tabular-nums">
+          {count}
+          <span className="sr-only"> to look at</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
 
 function Login() {
-  const [token, setTokenValue] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -110,47 +169,39 @@ function Login() {
     setPending(true);
     setError("");
     try {
-      await signIn(token.trim());
+      await signIn(email.trim(), password);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Sign in failed");
+      setError(problem(caught, "Could not sign in"));
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-mist px-5">
-      <form
-        onSubmit={onSubmit}
-        className="grid w-full max-w-sm gap-5 bg-ink px-6 py-8 text-paper"
-      >
-        <Image
-          src="/travelhues-mark.png"
-          alt=""
-          width={48}
-          height={48}
-        />
-        <div className="grid gap-2">
-          <h1 className="text-2xl font-medium">Travelhues desk</h1>
-          <p className="text-sm text-paper/75">
-            Sign in with the admin token from the API.
-          </p>
+    <main className="grid min-h-dvh place-items-center bg-ink px-4">
+      <form onSubmit={onSubmit} className="grid w-full max-w-sm gap-5 rounded-2xl bg-paper p-7">
+        <Image src="/travelhues-mark.png" alt="" width={44} height={44} priority />
+        <div className="grid gap-1">
+          <h1 className="text-xl font-semibold tracking-tight">Travelhues admin</h1>
+          <p className="text-muted">Sign in to run the app.</p>
         </div>
-        <Field label="Admin token">
-          <input
-            className={`${controlClass} text-ink`}
-            type="password"
-            autoComplete="current-password"
-            value={token}
-            onChange={(event) => setTokenValue(event.target.value)}
-            required
-          />
+        <Field label="Email">
+          <input className={controlClass} type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required autoFocus />
         </Field>
-        {error ? <p className="text-sm text-red">{error}</p> : null}
+        <div className="grid gap-1.5">
+          <Field label="Password">
+            <input className={controlClass} type={shown ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </Field>
+          <label className="flex w-fit items-center gap-2 py-1 text-[13px] text-muted">
+            <input type="checkbox" className="size-4 accent-ink" checked={shown} onChange={(event) => setShown(event.target.checked)} />
+            Show password
+          </label>
+        </div>
+        <Notice error={error} saved="" />
         <PrimaryButton type="submit" disabled={pending}>
           {pending ? "Signing in" : "Sign in"}
         </PrimaryButton>
       </form>
-    </div>
+    </main>
   );
 }

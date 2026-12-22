@@ -23,3 +23,11 @@ Added `/referrals`: creators that travellers referred in the app, by how far the
 ## [2026-12-22] feature | Admin controls
 
 New pages: `/people`, `/creator-content`, `/videos`, `/travel-info`, `/money`, `/ai`, `/history`, and numbers with a "Needs you" list on the Desk. The menu is in groups. See [concepts/admin-controls.md](concepts/admin-controls.md). Needs the API with `/admin/desk` deployed first; `/videos` needs `/admin/trip-videos`.
+
+## [2026-12-22] design | New look for every page
+
+White cards on a light page, a menu with icons and waiting counts, and one set of shared parts for every page and form. Lists have tabs and search, forms are in sections with a save bar that stays in reach, and dialogs replace browser pop-ups. A story's country is now picked from the open countries, because the API only takes their codes. The Overview shows trips a day and creators waiting, from `plans.daily` and `waiting` in `/admin/desk`. See "How pages are built" in [concepts/admin-controls.md](concepts/admin-controls.md).
+
+## [2026-12-23] feature | Sign-in with email and password
+
+The sign-in screen asks for an email and password and calls `POST /admin/login`. It needs an API that has that route, so deploy the API first.

@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { FlightDealForm } from "@/components/flight-deal-form";
-import { QuietButton } from "@/components/fields";
+import { Notice } from "@/components/fields";
+import { ConfirmButton, Loading, PageHead } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import type { FlightDeal } from "@/lib/types";
 
@@ -38,21 +38,16 @@ export default function EditFlightDealPage() {
     router.push("/flight-deals");
   }
 
-  if (error) return <p className="text-sm text-red">{error}</p>;
-  if (!deal) return <p className="text-sm">Loading deal</p>;
-
   return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-medium tracking-tight">Edit flight deal</h1>
-        <QuietButton type="button" onClick={() => void archive()}>
-          Archive
-        </QuietButton>
-      </div>
-      <FlightDealForm initial={deal} onSave={save} />
-      <Link href="/flight-deals" className="text-sm underline">
-        Back to deals
-      </Link>
+    <div className="grid gap-5">
+      <PageHead
+        back={{ href: "/flight-deals", label: "Flight deals" }}
+        title="Edit deal"
+        actions={deal ? <ConfirmButton label="Archive" title="Archive this deal?" effect="Travellers stop seeing it. It stays under Archived, and you can publish it again." onConfirm={archive} /> : null}
+      />
+      <Notice error={error} saved="" />
+      {!deal && !error ? <Loading rows={4} /> : null}
+      {deal ? <FlightDealForm initial={deal} onSave={save} /> : null}
     </div>
   );
 }

@@ -1,75 +1,74 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
+import { Notice, buttonClass } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { ItemList } from "@/components/item-list";
+import { Card, Loading, PageHead } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
-import type { Listing, ListingAnalytics } from "@/lib/types";
+import { rupees } from "@/lib/format";
+import { useDesk } from "@/lib/use-desk";
+
+const load = async () => {
+  const [items, stats] = await Promise.all([adminApi.listings(), adminApi.listingAnalytics().catch(() => null)]);
+  return { items, stats };
+};
 
 export default function ListingsPage() {
-  const [items, setItems] = useState<Listing[] | null>(null);
-  const [stats, setStats] = useState<ListingAnalytics | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    adminApi
-      .listings()
-      .then(setItems)
-      .catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : "Could not load listings");
-      });
-    adminApi.listingAnalytics().then(setStats).catch(() => undefined);
-  }, []);
-
-  const byId = new Map(stats?.listings.map((row) => [row.listingId, row]));
+  const { data, error } = useDesk(load);
+  const byId = new Map(data?.stats?.listings.map((row) => [row.listingId, row]));
+  const create = (
+    <Link href="/listings/new" className={buttonClass.primary}>
+      <Icon name="plus" />
+      New listing
+    </Link>
+  );
 
   return (
-    <div className="grid gap-8">
-      <div className="flex items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="text-3xl font-medium tracking-tight">Stays and activities</h1>
-          <p className="max-w-lg text-sm text-ink/75">
-            Affiliate listings shown as similar and nearby cards under creator stays, activities
-            and other spots. Taps go through a tracked link.
-          </p>
-        </div>
-        <Link href="/listings/new" className="rounded-md bg-red px-4 py-2 text-sm text-white">
-          New listing
-        </Link>
-      </div>
-      {stats ? (
-        <p className="text-sm text-ink/75">
-          {stats.impressions} impressions · {stats.clicks} clicks ·{" "}
-          {(stats.ctr * 100).toFixed(1)}% click rate
-        </p>
+    <div className="grid gap-5">
+      <PageHead title="Stays and activities" actions={create}>
+        Partner listings shown as similar and nearby cards in the app. Taps go through a tracked link.
+      </PageHead>
+      <Notice error={error} saved="" />
+      {!data && !error ? <Loading /> : null}
+      {data?.stats ? (
+        <Card>
+          <dl className="grid grid-cols-3 gap-4">
+            {[
+              ["Times shown", data.stats.impressions.toLocaleString("en-IN")],
+              ["Clicks", data.stats.clicks.toLocaleString("en-IN")],
+              ["Click rate", `${(data.stats.ctr * 100).toFixed(1)}%`],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-[13px] text-muted">{label}</dt>
+                <dd className="text-xl font-semibold tracking-tight">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
       ) : null}
-      {error ? <p className="text-sm text-red">{error}</p> : null}
-      {items === null && !error ? <p className="text-sm">Loading listings</p> : null}
-      <ul className="divide-y divide-line border-y border-line">
-        {items?.map((item) => {
-          const row = byId.get(item.id);
-          return (
-            <li key={item.id}>
-              <Link href={`/listings/${item.id}`} className="flex items-center gap-4 py-3">
-                {item.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.imageUrl} alt="" className="h-12 w-16 shrink-0 rounded-sm object-cover" />
-                ) : (
-                  <span className="h-12 w-16 shrink-0 rounded-sm bg-line" />
-                )}
-                <span className="grid min-w-0 gap-0.5">
-                  <span className="truncate text-lg">{item.title}</span>
-                  <span className="text-sm text-ink/70">
-                    {item.kind} · {item.city || "No city"} · {item.partnerName} · {item.status}
-                    {row ? ` · ${row.impressions} views, ${row.clicks} clicks` : ""}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      {items?.length === 0 ? <p className="text-sm text-ink/70">No listings yet.</p> : null}
+      {data ? (
+        <ItemList
+          icon="bed"
+          search="Name, city or partner"
+          emptyTitle="No listings yet"
+          create={create}
+          lines={data.items.map((item) => ({
+            id: item.id,
+            href: `/listings/${item.id}`,
+            title: item.title,
+            note: `${item.kind === "stay" ? "Stay" : "Activity"}, ${item.city || "no city"}, ${item.partnerName}`,
+            status: item.status,
+            image: item.imageUrl,
+            facts: [
+              { label: "Shown", value: String(byId.get(item.id)?.impressions ?? 0) },
+              { label: "Clicks", value: String(byId.get(item.id)?.clicks ?? 0) },
+              { label: item.priceInr ? `a ${item.priceUnit}` : "price", value: item.priceInr ? rupees(item.priceInr) : "Not shown" },
+            ],
+          }))}
+        />
+      ) : null}
     </div>
   );
 }

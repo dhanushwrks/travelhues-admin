@@ -9,8 +9,12 @@ import {
   Notice,
   PrimaryButton,
   QuietButton,
+  buttonClass,
   controlClass,
 } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { Card, ConfirmButton, Empty, Loading, Modal, PageHead, SaveBar, Tabs, Thumb } from "@/components/page-parts";
+import { count, countryName } from "@/lib/format";
 import { adminApi } from "@/lib/api";
 import { spotTypes, type Spot, type SpotCatalogItem, type Story, type StoryDraft } from "@/lib/types";
 
@@ -44,9 +48,11 @@ export function StoryDesk({ slug }: { slug?: string }) {
   const [story, setStory] = useState<Story | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [spotCreating, setSpotCreating] = useState(false);
+  const [tab, setTab] = useState<"details" | "spots" | "itineraries">("details");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [pending, setPending] = useState(false);
+  const [open, setOpen] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<SpotCatalogItem[]>(
     spotTypes.map((type) => ({ slug: type, label: type, kinds: [] })),
   );
@@ -57,6 +63,12 @@ export function StoryDesk({ slug }: { slug?: string }) {
       .spotCatalog()
       .then((next) => {
         if (active && next.length > 0) setCatalog(next);
+      })
+      .catch(() => undefined);
+    adminApi
+      .settings()
+      .then((settings) => {
+        if (active) setOpen(settings.app.enabledCountries);
       })
       .catch(() => undefined);
     return () => {
@@ -110,7 +122,7 @@ export function StoryDesk({ slug }: { slug?: string }) {
   }
 
   async function removeStory() {
-    if (!slug || !window.confirm(`Delete ${draft.title}?`)) return;
+    if (!slug) return;
     setPending(true);
     try {
       await adminApi.deleteStory(slug);
@@ -149,7 +161,7 @@ export function StoryDesk({ slug }: { slug?: string }) {
   }
 
   async function removeSpot(spotId: string) {
-    if (!slug || !window.confirm("Delete this spot?")) return;
+    if (!slug) return;
     setPending(true);
     setError("");
     try {
@@ -168,162 +180,196 @@ export function StoryDesk({ slug }: { slug?: string }) {
     }
   }
 
-  return (
-    <div className="grid gap-10">
-      <form onSubmit={saveStory} className="grid gap-5">
-        <div className="flex items-end justify-between gap-4">
-          <h1 className="text-3xl font-medium tracking-tight">
-            {creating ? "New story" : draft.title || "Story"}
-          </h1>
-          <PrimaryButton type="submit" disabled={pending}>
-            {creating ? "Create story" : "Save story"}
-          </PrimaryButton>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {creating ? (
-            <Field label="Slug">
-              <input
-                className={controlClass}
-                value={draft.slug}
-                onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
-                required
-              />
-            </Field>
-          ) : null}
-          <Field label="Title">
-            <input
-              className={controlClass}
-              value={draft.title}
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-              required
-            />
-          </Field>
-          <Field label="Cover URL">
-            <input
-              className={controlClass}
-              value={draft.coverUrl}
-              onChange={(event) => setDraft({ ...draft, coverUrl: event.target.value })}
-              required
-            />
-          </Field>
-          <Field label="Summary">
-            <textarea
-              className={`${controlClass} min-h-24 md:col-span-2`}
-              value={draft.summary}
-              onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
-              required
-            />
-          </Field>
-        </div>
-        <h2 className="text-xl">Place</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Destination">
-            <input
-              className={controlClass}
-              value={draft.destination.name}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  destination: { ...draft.destination, name: event.target.value },
-                })
-              }
-              required
-            />
-          </Field>
-          <Field label="Country">
-            <input
-              className={controlClass}
-              value={draft.destination.country}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  destination: { ...draft.destination, country: event.target.value },
-                })
-              }
-              required
-            />
-          </Field>
-          <NumberField
-            label="Latitude"
-            value={draft.destination.lat}
-            onChange={(lat) =>
-              setDraft({ ...draft, destination: { ...draft.destination, lat } })
-            }
-          />
-          <NumberField
-            label="Longitude"
-            value={draft.destination.lng}
-            onChange={(lng) =>
-              setDraft({ ...draft, destination: { ...draft.destination, lng } })
-            }
-          />
-        </div>
-        <h2 className="text-xl">Creator</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Username">
-            <input
-              className={controlClass}
-              value={draft.creator.username}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  creator: { ...draft.creator, username: event.target.value },
-                })
-              }
-              required
-            />
-          </Field>
-          <Field label="Display name">
-            <input
-              className={controlClass}
-              value={draft.creator.displayName}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  creator: { ...draft.creator, displayName: event.target.value },
-                })
-              }
-              required
-            />
-          </Field>
-          <Field label="Avatar URL">
-            <input
-              className={controlClass}
-              value={draft.creator.avatarUrl}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  creator: { ...draft.creator, avatarUrl: event.target.value },
-                })
-              }
-              required
-            />
-          </Field>
-          <Field label="Bio">
-            <textarea
-              className={`${controlClass} min-h-24`}
-              value={draft.creator.bio}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  creator: { ...draft.creator, bio: event.target.value },
-                })
-              }
-              required
-            />
-          </Field>
-        </div>
-        {!creating ? (
-          <QuietButton type="button" onClick={removeStory} disabled={pending}>
-            Delete story
-          </QuietButton>
-        ) : null}
-      </form>
+  const place = draft.destination;
+  const missing = !story && !creating;
 
-      {story ? (
-        <section className="grid gap-4">
-          <div className="flex items-end justify-between gap-4">
-            <h2 className="text-xl">Spots</h2>
+  return (
+    <div className="grid gap-5">
+      <PageHead
+        back={{ href: "/stories", label: "Stories" }}
+        title={creating ? "New story" : draft.title || "Story"}
+        actions={
+          creating || missing ? null : (
+            <ConfirmButton label="Delete story" title={`Delete ${draft.title}?`} effect="Its spots and itineraries go with it. This cannot be undone." disabled={pending} onConfirm={removeStory} />
+          )
+        }
+      >
+        {creating ? "Add the story first. Spots and itineraries come after." : `${place.name}, ${countryName(place.country)}`}
+      </PageHead>
+      <Notice error={error} saved={saved} />
+      {missing && !error ? <Loading /> : null}
+      {creating || story ? (
+        <Tabs
+          tabs={creating ? [{ id: "details", label: "Details" }] : [
+            { id: "details", label: "Details" },
+            { id: "spots", label: "Spots", count: story?.spots.length },
+            { id: "itineraries", label: "Itineraries", count: story?.itineraries.length },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      ) : null}
+      {tab === "details" && (creating || story) ? (
+        <form onSubmit={saveStory} className="grid gap-4">
+          <Thumb src={draft.coverUrl} className="h-48 w-full rounded-xl" />
+          <Card title="Story">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {creating ? (
+                <Field label="Address" hint="The end of the page’s link, such as slow-bangkok">
+                              <input
+                                className={controlClass}
+                                value={draft.slug}
+                                onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
+                                required
+                              />
+                            </Field>
+              ) : null}
+              <Field label="Title" wide>
+                <input
+                  className={controlClass}
+                  value={draft.title}
+                  onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                  required
+                />
+              </Field>
+              <Field label="Cover picture link" wide>
+                <input
+                  className={controlClass}
+                  value={draft.coverUrl}
+                  onChange={(event) => setDraft({ ...draft, coverUrl: event.target.value })}
+                  required
+                />
+              </Field>
+              <Field label="Summary" wide>
+                <textarea
+                  className={`${controlClass} min-h-24`}
+                  value={draft.summary}
+                  onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
+                  required
+                />
+              </Field>
+            </div>
+          </Card>
+          <Card title="Place">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Destination">
+                <input
+                  className={controlClass}
+                  value={draft.destination.name}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      destination: { ...draft.destination, name: event.target.value },
+                    })
+                  }
+                  required
+                />
+              </Field>
+              <Field label="Country" hint="Only countries that are open on the Countries page">
+                <select
+                  className={controlClass}
+                  value={draft.destination.country}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      destination: { ...draft.destination, country: event.target.value },
+                    })
+                  }
+                  required
+                >
+                  <option value="">Choose a country</option>
+                  {[...new Set([draft.destination.country, ...open])].filter(Boolean).map((code) => (
+                    <option key={code} value={code}>
+                      {countryName(code)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <NumberField
+                label="Latitude"
+                value={draft.destination.lat}
+                onChange={(lat) =>
+                  setDraft({ ...draft, destination: { ...draft.destination, lat } })
+                }
+              />
+              <NumberField
+                label="Longitude"
+                value={draft.destination.lng}
+                onChange={(lng) =>
+                  setDraft({ ...draft, destination: { ...draft.destination, lng } })
+                }
+              />
+            </div>
+          </Card>
+          <Card title="Creator">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Username">
+                <input
+                  className={controlClass}
+                  value={draft.creator.username}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      creator: { ...draft.creator, username: event.target.value },
+                    })
+                  }
+                  required
+                />
+              </Field>
+              <Field label="Display name">
+                <input
+                  className={controlClass}
+                  value={draft.creator.displayName}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      creator: { ...draft.creator, displayName: event.target.value },
+                    })
+                  }
+                  required
+                />
+              </Field>
+              <Field label="Profile picture link" wide>
+                <input
+                  className={controlClass}
+                  value={draft.creator.avatarUrl}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      creator: { ...draft.creator, avatarUrl: event.target.value },
+                    })
+                  }
+                  required
+                />
+              </Field>
+              <Field label="About them" wide>
+                <textarea
+                  className={`${controlClass} min-h-24`}
+                  value={draft.creator.bio}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      creator: { ...draft.creator, bio: event.target.value },
+                    })
+                  }
+                  required
+                />
+              </Field>
+            </div>
+          </Card>
+          <SaveBar>
+            <PrimaryButton type="submit" disabled={pending}>
+              {creating ? "Create story" : "Save story"}
+            </PrimaryButton>
+          </SaveBar>
+        </form>
+      ) : null}
+
+      {story && tab === "spots" ? (
+        <Card
+          flush
+          title="Spots"
+          actions={
             <QuietButton
               type="button"
               onClick={() => {
@@ -331,174 +377,183 @@ export function StoryDesk({ slug }: { slug?: string }) {
                 setSpot(emptySpot());
               }}
             >
+              <Icon name="plus" />
               Add a spot
             </QuietButton>
-          </div>
-          <ul className="divide-y divide-line border-y border-line">
+          }
+        >
+          {story.spots.length === 0 ? (
+            <Empty icon="route" title="No spots yet">
+              Add the places this story visits, then build itineraries from them.
+            </Empty>
+          ) : null}
+          <ul className="divide-y divide-line border-t border-line empty:hidden">
             {story.spots.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-4 py-3">
-                <span>
-                  <span className="block">{item.title}</span>
-                  <span className="text-sm text-ink/70">{item.type}</span>
-                </span>
-                <QuietButton
+              <li key={item.id}>
+                <button
                   type="button"
+                  className="flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-canvas"
                   onClick={() => {
                     setSpotCreating(false);
                     setSpot(item);
                   }}
                 >
-                  Edit
-                </QuietButton>
+                  <Thumb src={item.images[0]} className="h-12 w-16 rounded-lg" />
+                  <span className="grid min-w-0 flex-1">
+                    <span className="truncate font-medium">{item.title}</span>
+                    <span className="truncate text-[13px] text-muted">
+                      {catalog.find((row) => row.slug === item.type)?.label ?? item.type}, {item.address}
+                    </span>
+                  </span>
+                  <Icon name="right" className="size-4 text-muted" />
+                </button>
               </li>
             ))}
           </ul>
-          {spot ? (
-            <form onSubmit={saveSpot} className="grid gap-4 border border-line bg-paper p-4">
-              <h3 className="text-lg">{spotCreating ? "New spot" : spot.title}</h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                {spotCreating ? (
-                  <Field label="Id">
-                    <input
-                      className={controlClass}
-                      value={spot.id}
-                      onChange={(event) => setSpot({ ...spot, id: event.target.value })}
-                      required
-                    />
-                  </Field>
-                ) : null}
-                <Field label="Title">
-                  <input
-                    className={controlClass}
-                    value={spot.title}
-                    onChange={(event) => setSpot({ ...spot, title: event.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label="Type">
-                  <select
-                    className={controlClass}
-                    value={spot.type}
-                    onChange={(event) =>
-                      setSpot({ ...spot, type: event.target.value as Spot["type"] })
-                    }
-                  >
-                    {catalog.map((item) => (
-                      <option key={item.slug} value={item.slug}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Address">
-                  <input
-                    className={controlClass}
-                    value={spot.address}
-                    onChange={(event) => setSpot({ ...spot, address: event.target.value })}
-                    required
-                  />
-                </Field>
-                <NumberField
-                  label="Minutes"
-                  value={spot.avgMinutes}
-                  onChange={(avgMinutes) => setSpot({ ...spot, avgMinutes })}
-                />
-                <NumberField
-                  label="Cost in INR"
-                  value={spot.avgCostThb}
-                  onChange={(avgCostThb) => setSpot({ ...spot, avgCostThb })}
-                />
-                <NumberField
-                  label="Latitude"
-                  value={spot.lat}
-                  onChange={(lat) => setSpot({ ...spot, lat })}
-                />
-                <NumberField
-                  label="Longitude"
-                  value={spot.lng}
-                  onChange={(lng) => setSpot({ ...spot, lng })}
-                />
-                <Field label="Image URLs">
-                  <textarea
-                    className={`${controlClass} min-h-20`}
-                    value={spot.images.join("\n")}
-                    onChange={(event) =>
-                      setSpot({
-                        ...spot,
-                        images: event.target.value.split("\n").map((line) => line.trim()).filter(Boolean),
-                      })
-                    }
-                  />
-                </Field>
-                <Field label="Tags">
-                  <input
-                    className={controlClass}
-                    value={spot.tags.join(", ")}
-                    onChange={(event) =>
-                      setSpot({
-                        ...spot,
-                        tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean),
-                      })
-                    }
-                  />
-                </Field>
-                <Field label="Description">
-                  <textarea
-                    className={`${controlClass} min-h-24 md:col-span-2`}
-                    value={spot.description}
-                    onChange={(event) =>
-                      setSpot({ ...spot, description: event.target.value })
-                    }
-                    required
-                  />
-                </Field>
-              </div>
-              <div className="flex gap-3">
-                <PrimaryButton type="submit" disabled={pending}>
-                  Save spot
-                </PrimaryButton>
-                {!spotCreating ? (
-                  <QuietButton type="button" onClick={() => removeSpot(spot.id)}>
-                    Delete spot
-                  </QuietButton>
-                ) : null}
-              </div>
-            </form>
-          ) : null}
-        </section>
+        </Card>
       ) : null}
 
-      {story ? (
-        <section className="grid gap-4">
-          <div className="flex items-end justify-between gap-4">
-            <h2 className="text-xl">Itineraries</h2>
-            <Link
-              href={`/stories/${story.slug}/itineraries/new`}
-              className="text-sm underline-offset-4 hover:underline"
-            >
+      {story && tab === "itineraries" ? (
+        <Card
+          flush
+          title="Itineraries"
+          actions={
+            <Link href={`/stories/${story.slug}/itineraries/new`} className={buttonClass.quiet}>
+              <Icon name="plus" />
               Add an itinerary
             </Link>
-          </div>
-          <ul className="divide-y divide-line border-y border-line">
+          }
+        >
+          {story.itineraries.length === 0 ? <Empty icon="book" title="No itineraries yet" /> : null}
+          <ul className="divide-y divide-line border-t border-line empty:hidden">
             {story.itineraries.map((itinerary) => (
               <li key={itinerary.slug}>
-                <Link
-                  href={`/stories/${story.slug}/itineraries/${itinerary.slug}`}
-                  className="flex items-center justify-between gap-4 py-3"
-                >
-                  <span>
-                    <span className="block">{itinerary.title}</span>
-                    <span className="text-sm text-ink/70">
-                      {itinerary.days.length} days
-                    </span>
+                <Link href={`/stories/${story.slug}/itineraries/${itinerary.slug}`} className="flex items-center gap-4 px-5 py-3 hover:bg-canvas">
+                  <Thumb src={itinerary.coverUrl} className="h-12 w-16 rounded-lg" />
+                  <span className="grid min-w-0 flex-1">
+                    <span className="truncate font-medium">{itinerary.title}</span>
+                    <span className="text-[13px] text-muted">{count(itinerary.days.length, "day")}</span>
                   </span>
+                  <Icon name="right" className="size-4 text-muted" />
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       ) : null}
-      <Notice error={error} saved={saved} />
+
+      {spot ? (
+        <Modal wide title={spotCreating ? "New spot" : spot.title || "Spot"} onClose={() => setSpot(null)}>
+          <form onSubmit={saveSpot} className="grid gap-5">
+            {error ? <p className="text-danger">{error}</p> : null}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {spotCreating ? (
+                <Field label="Id" hint="Short and without spaces, such as wat-pho">
+                                    <input
+                                      className={controlClass}
+                                      value={spot.id}
+                                      onChange={(event) => setSpot({ ...spot, id: event.target.value })}
+                                      required
+                                    />
+                                  </Field>
+              ) : null}
+              <Field label="Title">
+                <input
+                  className={controlClass}
+                  value={spot.title}
+                  onChange={(event) => setSpot({ ...spot, title: event.target.value })}
+                  required
+                />
+              </Field>
+              <Field label="Type">
+                <select
+                  className={controlClass}
+                  value={spot.type}
+                  onChange={(event) =>
+                    setSpot({ ...spot, type: event.target.value as Spot["type"] })
+                  }
+                >
+                  {catalog.map((item) => (
+                    <option key={item.slug} value={item.slug}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Address" wide>
+                <input
+                  className={controlClass}
+                  value={spot.address}
+                  onChange={(event) => setSpot({ ...spot, address: event.target.value })}
+                  required
+                />
+              </Field>
+              <Field label="Description" wide>
+                <textarea
+                  className={`${controlClass} min-h-24`}
+                  value={spot.description}
+                  onChange={(event) =>
+                    setSpot({ ...spot, description: event.target.value })
+                  }
+                  required
+                />
+              </Field>
+              <NumberField
+                label="Minutes there"
+                value={spot.avgMinutes}
+                onChange={(avgMinutes) => setSpot({ ...spot, avgMinutes })}
+              />
+              <NumberField
+                label="Cost in rupees"
+                value={spot.avgCostThb}
+                onChange={(avgCostThb) => setSpot({ ...spot, avgCostThb })}
+              />
+              <NumberField
+                label="Latitude"
+                value={spot.lat}
+                onChange={(lat) => setSpot({ ...spot, lat })}
+              />
+              <NumberField
+                label="Longitude"
+                value={spot.lng}
+                onChange={(lng) => setSpot({ ...spot, lng })}
+              />
+              <Field label="Picture links" hint="One on each line" wide>
+                <textarea
+                  className={`${controlClass} min-h-20`}
+                  value={spot.images.join("\n")}
+                  onChange={(event) =>
+                    setSpot({
+                      ...spot,
+                      images: event.target.value.split("\n").map((line) => line.trim()).filter(Boolean),
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Tags" hint="Put a comma between them" wide>
+                <input
+                  className={controlClass}
+                  value={spot.tags.join(", ")}
+                  onChange={(event) =>
+                    setSpot({
+                      ...spot,
+                      tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              {spotCreating ? null : (
+                <ConfirmButton label="Delete spot" title={`Delete ${spot.title}?`} effect="Itineraries that use it lose it. This cannot be undone." disabled={pending} onConfirm={() => removeSpot(spot.id)} />
+              )}
+              <PrimaryButton type="submit" disabled={pending}>
+                Save spot
+              </PrimaryButton>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
     </div>
   );
 }

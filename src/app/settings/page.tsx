@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
@@ -9,6 +8,7 @@ import {
   PrimaryButton,
   controlClass,
 } from "@/components/fields";
+import { Card, Loading, PageHead, SaveBar, Switch } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import type { Settings } from "@/lib/types";
 
@@ -62,25 +62,30 @@ export default function SettingsPage() {
   }
 
   if (!settings) {
-    return error ? <p className="text-sm text-red">{error}</p> : <p className="text-sm">Loading settings</p>;
+    return (
+      <div className="grid gap-5">
+        <PageHead title="Settings" />
+        {error ? <Notice error={error} saved="" /> : <Loading />}
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-8">
-      <div className="flex items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="text-3xl font-medium tracking-tight">Settings</h1>
-          <p className="max-w-md text-sm leading-6 text-ink/75">
-            The name, maps, and whether stories are public. Countries live on their own page.
-          </p>
+    <form onSubmit={onSubmit} className="grid max-w-4xl gap-4">
+      <PageHead title="Settings">The app’s name and links, and what is switched on. Which countries are open has its own page.</PageHead>
+      <Card title="Switched on">
+        <div className="grid gap-4">
+          <Switch
+            label="Stories are public"
+            hint="When this is off, no story shows in the app or on the website."
+            checked={settings.api.contentPublished}
+            onChange={(contentPublished) => setSettings({ ...settings, api: { ...settings.api, contentPublished } })}
+          />
+          <Switch label="Maps in the traveller app" checked={settings.app.mapsEnabled} onChange={(mapsEnabled) => setSettings({ ...settings, app: { ...settings.app, mapsEnabled } })} />
         </div>
-        <PrimaryButton type="submit" disabled={pending}>
-          Save settings
-        </PrimaryButton>
-      </div>
-      <section className="grid gap-4">
-        <h2 className="text-xl">App</h2>
-        <div className="grid gap-4 md:grid-cols-2">
+      </Card>
+      <Card title="App">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name">
             <input
               className={controlClass}
@@ -94,7 +99,7 @@ export default function SettingsPage() {
               required
             />
           </Field>
-          <Field label="Public URL">
+          <Field label="Website address">
             <input
               className={controlClass}
               value={settings.app.publicUrl}
@@ -107,9 +112,9 @@ export default function SettingsPage() {
               required
             />
           </Field>
-          <Field label="Tagline">
+          <Field label="Tagline" wide>
             <textarea
-              className={`${controlClass} min-h-20 md:col-span-2`}
+              className={`${controlClass} min-h-20`}
               value={settings.app.tagline}
               onChange={(event) =>
                 setSettings({
@@ -121,93 +126,33 @@ export default function SettingsPage() {
             />
           </Field>
         </div>
-        <p className="text-sm">
-          <Link href="/countries" className="underline">
-            Countries
-          </Link>{" "}
-          decides where a creator can publish.
-        </p>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={settings.app.mapsEnabled}
-            onChange={(event) =>
-              setSettings({
-                ...settings,
-                app: { ...settings.app, mapsEnabled: event.target.checked },
-              })
-            }
-          />
-          Show maps in the traveler app
-        </label>
-      </section>
-      <section className="grid gap-4">
-        <h2 className="text-xl">Sign-in links</h2>
-        <p className="max-w-md text-sm leading-6 text-ink/75">
-          LinkedIn, Instagram, YouTube, Terms, and Policies on the sign-in page. Leave a field blank to hide it.
-        </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <BrandField
-            label="LinkedIn"
-            value={settings.app.linkedinUrl}
-            onChange={(linkedinUrl) =>
-              setSettings({ ...settings, app: { ...settings.app, linkedinUrl } })
-            }
-          />
-          <BrandField
-            label="Instagram"
-            value={settings.app.instagramUrl}
-            onChange={(instagramUrl) =>
-              setSettings({ ...settings, app: { ...settings.app, instagramUrl } })
-            }
-          />
-          <BrandField
-            label="YouTube"
-            value={settings.app.youtubeUrl}
-            onChange={(youtubeUrl) =>
-              setSettings({ ...settings, app: { ...settings.app, youtubeUrl } })
-            }
-          />
-          <BrandField
-            label="Terms"
-            value={settings.app.termsUrl}
-            onChange={(termsUrl) =>
-              setSettings({ ...settings, app: { ...settings.app, termsUrl } })
-            }
-          />
-          <BrandField
-            label="Policies"
-            value={settings.app.policiesUrl}
-            onChange={(policiesUrl) =>
-              setSettings({ ...settings, app: { ...settings.app, policiesUrl } })
-            }
-          />
+      </Card>
+      <Card title="Sign-in page links" description="Leave one blank to hide it.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <BrandField label="LinkedIn" value={settings.app.linkedinUrl} onChange={(linkedinUrl) => setSettings({ ...settings, app: { ...settings.app, linkedinUrl } })} />
+          <BrandField label="Instagram" value={settings.app.instagramUrl} onChange={(instagramUrl) => setSettings({ ...settings, app: { ...settings.app, instagramUrl } })} />
+          <BrandField label="YouTube" value={settings.app.youtubeUrl} onChange={(youtubeUrl) => setSettings({ ...settings, app: { ...settings.app, youtubeUrl } })} />
+          <BrandField label="Terms" value={settings.app.termsUrl} onChange={(termsUrl) => setSettings({ ...settings, app: { ...settings.app, termsUrl } })} />
+          <BrandField label="Policies" value={settings.app.policiesUrl} onChange={(policiesUrl) => setSettings({ ...settings, app: { ...settings.app, policiesUrl } })} />
         </div>
-      </section>
-      <section className="grid gap-4">
-        <h2 className="text-xl">API</h2>
-        <Field label="Allowed browser origins">
-          <textarea
-            className={`${controlClass} min-h-28`}
-            value={origins}
-            onChange={(event) => setOrigins(event.target.value)}
-          />
-        </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={settings.api.contentPublished}
-            onChange={(event) =>
-              setSettings({
-                ...settings,
-                api: { ...settings.api, contentPublished: event.target.checked },
-              })
-            }
-          />
-          Publish stories on the public API
-        </label>
-      </section>
+      </Card>
+      <Card title="Server" description="For developers.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Websites allowed to use the server" hint="One address on each line. This admin site has to stay in the list, or it stops working." wide>
+            <textarea
+              className={`${controlClass} min-h-28`}
+              value={origins}
+              onChange={(event) => setOrigins(event.target.value)}
+            />
+          </Field>
+        </div>
+      </Card>
       <Notice error={error} saved={saved} />
+      <SaveBar>
+        <PrimaryButton type="submit" disabled={pending}>
+          {pending ? "Saving" : "Save settings"}
+        </PrimaryButton>
+      </SaveBar>
     </form>
   );
 }

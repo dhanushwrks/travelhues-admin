@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { Notice, QuietButton, controlClass } from "@/components/fields";
-import { OffWithReason, PageHead, Tabs } from "@/components/page-parts";
+import { Notice, QuietButton } from "@/components/fields";
+import { Avatar, Badge, Card, Empty, Loading, OffWithReason, PageHead, SearchBox, Tabs, Toolbar } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import { count, day, problem } from "@/lib/format";
 import type { DeskPerson } from "@/lib/types";
@@ -64,87 +64,89 @@ export function PeopleDesk({ start }: { start: View }) {
   }
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-5">
       <PageHead title="Accounts">
-        Travellers and creators. You see how many trips they have, never what is in them: trip details, tickets and passport
-        dates stay private.
+        Travellers and creators. You see how many trips they have, never what is in them: details, tickets and passport dates stay
+        private.
       </PageHead>
-      <input
-        type="search"
-        aria-label="Search accounts"
-        placeholder="Name, username or email"
-        className={`${controlClass} max-w-md`}
-        value={typed}
-        onChange={(event) => setTyped(event.target.value)}
-      />
-      <Tabs tabs={views} value={view} onChange={setView} />
+      <Toolbar>
+        <Tabs tabs={views} value={view} onChange={setView} />
+        <SearchBox label="Name, username or email" value={typed} onChange={setTyped} />
+      </Toolbar>
       <Notice error={error} saved={saved} />
-      {found === null && !error ? <p className="text-sm">Loading accounts</p> : null}
-      {found?.total === 0 ? <p className="text-sm text-ink/70">Nobody here.</p> : null}
-      {found && found.total > 0 ? (
-        <>
-          <ul className="divide-y divide-line border-y border-line">
-            {found.people.map((row) => (
-              <li key={row.id} className="grid gap-2 py-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-lg">{row.name}</h2>
-                  <span className={`text-sm ${row.suspended ? "text-red" : "text-ink/70"}`}>
-                    {row.suspended ? "Suspended" : row.switchedOff ? "Switched off by them" : row.creator ? "Creator" : "Traveller"}
-                  </span>
-                </div>
-                <p className="text-sm text-ink/70">
-                  @{row.username}, {row.email}, {row.creator ? `${count(row.trips, "trip")} made, ` : ""}
-                  {count(row.plans, "trip")} planned
-                </p>
-                {row.suspended ? (
-                  <p className="text-sm">
-                    {row.suspended.reason} ({day(row.suspended.at)})
-                  </p>
-                ) : null}
-                <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${row.creator ? "" : "-ml-3"}`}>
-                  {row.followerBand !== null ? (
-                    <label className="flex items-center gap-2 text-sm">
-                      Follower band
+      {found === null && !error ? <Loading /> : null}
+      {found ? (
+        <Card flush>
+          {found.total === 0 ? (
+            <Empty icon="people" title={typed ? "No one matches" : "Nobody here"}>
+              {typed ? "Try part of a name, a username or an email." : undefined}
+            </Empty>
+          ) : (
+            <ul className="divide-y divide-line">
+              {found.people.map((row) => (
+                <li key={row.id} className="grid items-center gap-x-6 gap-y-3 px-5 py-3.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_240px]">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={row.name} />
+                    <div className="grid min-w-0">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-medium">{row.name}</span>
+                        {row.suspended ? <Badge tone="danger">Suspended</Badge> : row.switchedOff ? <Badge>Switched off</Badge> : row.creator ? <Badge tone="good">Creator</Badge> : null}
+                      </span>
+                      <span className="truncate text-[13px] text-muted">
+                        @{row.username}, {row.email}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid text-[13px] text-muted">
+                    <span>
+                      {count(row.plans, "trip")} planned{row.creator ? `, ${row.trips} published or drafted` : ""}
+                    </span>
+                    {row.suspended ? (
+                      <span className="text-danger">
+                        {row.suspended.reason}, {day(row.suspended.at)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                    {row.followerBand !== null ? (
                       <select
-                        className="rounded-md border border-line bg-paper px-2 py-1.5"
+                        aria-label={`Follower band for ${row.name}`}
+                        className="min-h-10 rounded-lg border border-line bg-paper px-2 text-[13px]"
                         value={row.followerBand}
                         disabled={pending}
-                        onChange={(event) =>
-                          void run(() => adminApi.setFollowerBand(row.id, event.target.value), `Changed the band for @${row.username}`)
-                        }
+                        onChange={(event) => void run(() => adminApi.setFollowerBand(row.id, event.target.value), `Changed the band for @${row.username}`)}
                       >
                         {[...new Set([row.followerBand, ...bands])].map((band) => (
-                          <option key={band}>{band}</option>
+                          <option key={band} value={band}>
+                            {band === "default" ? "Default band" : band}
+                          </option>
                         ))}
                       </select>
-                    </label>
-                  ) : null}
-                  {row.suspended ? (
-                    <QuietButton
-                      type="button"
-                      disabled={pending}
-                      onClick={() => void run(() => adminApi.restore(row.id), `Restored @${row.username}`)}
-                    >
-                      Restore
-                    </QuietButton>
-                  ) : (
-                    <OffWithReason
-                      label="Suspend"
-                      effect={`@${row.username} will be signed out and cannot sign in${row.creator ? ", and their trips will be hidden" : ""}. Nothing is deleted.`}
-                      pending={pending}
-                      onConfirm={(reason) => run(() => adminApi.suspend(row.id, reason), `Suspended @${row.username}`)}
-                    />
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {found.total > found.people.length ? (
-            <p className="text-sm text-ink/70">
-              Showing {found.people.length} of {found.total}. Search to find the others.
-            </p>
-          ) : null}
-        </>
+                    ) : null}
+                    {row.suspended ? (
+                      <QuietButton type="button" disabled={pending} onClick={() => void run(() => adminApi.restore(row.id), `Restored @${row.username}`)}>
+                        Restore
+                      </QuietButton>
+                    ) : (
+                      <OffWithReason
+                        label="Suspend"
+                        title={`Suspend ${row.name}?`}
+                        effect={`They will be signed out and cannot sign in${row.creator ? ", and their trips will be hidden" : ""}. Nothing is deleted, and you can restore them.`}
+                        pending={pending}
+                        onConfirm={(reason) => run(() => adminApi.suspend(row.id, reason), `Suspended @${row.username}`)}
+                      />
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ) : null}
+      {found && found.total > found.people.length ? (
+        <p className="text-[13px] text-muted">
+          Showing {found.people.length} of {found.total}. Search to find the others.
+        </p>
       ) : null}
     </div>
   );

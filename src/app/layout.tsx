@@ -11,8 +11,8 @@ const sora = Sora({
 
 export const metadata: Metadata = {
   title: {
-    default: "Desk",
-    template: "%s · Travelhues desk",
+    default: "Travelhues admin",
+    template: "%s · Travelhues admin",
   },
   description: "Countries creators can publish in, the join waitlist, and the settings the app follows.",
 };
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sora.variable} h-full antialiased`}>
-      <body className="min-h-full bg-mist font-sans text-ink">
+      <body className="min-h-full bg-canvas font-sans text-ink">
         <Desk>{children}</Desk>
       </body>
     </html>

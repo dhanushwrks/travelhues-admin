@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import { Field, Notice, PrimaryButton, controlClass } from "@/components/fields";
+import { BareButton, Field, Notice, PrimaryButton, QuietButton, controlClass } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { Loading, PageHead } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import type { SpotCatalogItem } from "@/lib/types";
 
@@ -13,6 +15,7 @@ export default function CategoriesPage() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [pending, setPending] = useState(false);
+  const [changed, setChanged] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +34,7 @@ export default function CategoriesPage() {
 
   function update(next: SpotCatalogItem[]) {
     setSaved("");
+    setChanged(true);
     setCatalog(next);
   }
 
@@ -58,6 +62,7 @@ export default function CategoriesPage() {
     try {
       const next = await adminApi.saveSpotCatalog(catalog);
       setCatalog(next);
+      setChanged(false);
       setSaved("Categories saved");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save categories");
@@ -66,107 +71,97 @@ export default function CategoriesPage() {
     }
   }
 
+  function addKind(item: SpotCatalogItem) {
+    const name = (kindDrafts[item.slug] ?? "").trim();
+    if (!name) return;
+    if (item.kinds.some((kind) => kind.toLowerCase() === name.toLowerCase())) {
+      setError(`${name} is already a kind of ${item.label}`);
+      return;
+    }
+    setError("");
+    update((catalog ?? []).map((entry) => (entry.slug === item.slug ? { ...entry, kinds: [...entry.kinds, name] } : entry)));
+    setKindDrafts({ ...kindDrafts, [item.slug]: "" });
+  }
+
   if (!catalog) {
-    return error ? <p className="text-sm text-red">{error}</p> : <p className="text-sm">Loading categories</p>;
+    return (
+      <div className="grid gap-5">
+        <PageHead title="Categories" />
+        {error ? <Notice error={error} saved="" /> : <Loading rows={4} />}
+      </div>
+    );
   }
 
   return (
-    <div className="grid gap-8">
-      <div className="flex items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="text-3xl font-medium tracking-tight">Categories</h1>
-          <p className="max-w-md text-sm leading-6 text-ink/75">
-            Creators pick a category and a kind when they add a spot.
-          </p>
-        </div>
-        <PrimaryButton type="button" onClick={() => void onSave()} disabled={pending}>
-          {pending ? "Saving" : "Save categories"}
-        </PrimaryButton>
-      </div>
+    <div className="grid gap-5">
+      <PageHead
+        title="Categories"
+        actions={
+          <PrimaryButton type="button" onClick={() => void onSave()} disabled={pending || !changed}>
+            {pending ? "Saving" : "Save categories"}
+          </PrimaryButton>
+        }
+      >
+        Creators pick a category and a kind when they add a spot.
+      </PageHead>
       <Notice error={error} saved={saved} />
-      <ul className="grid gap-6">
+      <ul className="grid gap-4 md:grid-cols-2">
         {catalog.map((item) => (
-          <li key={item.slug} className="grid gap-3 border border-line bg-paper p-4">
+          <li key={item.slug} className="grid content-start gap-3 rounded-xl border border-line bg-paper p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg">{item.label}</h2>
-              <button
-                type="button"
-                className="text-sm text-ink/70"
-                onClick={() => update(catalog.filter((entry) => entry.slug !== item.slug))}
-              >
-                Remove
-              </button>
+              <h2 className="text-[15px] font-semibold">{item.label}</h2>
+              <BareButton type="button" aria-label={`Remove ${item.label}`} onClick={() => update(catalog.filter((entry) => entry.slug !== item.slug))}>
+                <Icon name="trash" />
+              </BareButton>
             </div>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-1.5 empty:hidden">
               {item.kinds.map((kind) => (
-                <li key={kind} className="flex items-center gap-2 rounded-full bg-mist px-3 py-1 text-sm">
+                <li key={kind} className="flex items-center gap-1 rounded-full bg-mist py-0.5 pr-1 pl-3 text-[13px]">
                   {kind}
                   <button
                     type="button"
                     aria-label={`Remove ${kind}`}
-                    onClick={() =>
-                      update(
-                        catalog.map((entry) =>
-                          entry.slug === item.slug
-                            ? { ...entry, kinds: entry.kinds.filter((name) => name !== kind) }
-                            : entry,
-                        ),
-                      )
-                    }
+                    className="grid size-6 place-items-center rounded-full text-muted hover:bg-line hover:text-ink"
+                    onClick={() => update(catalog.map((entry) => (entry.slug === item.slug ? { ...entry, kinds: entry.kinds.filter((name) => name !== kind) } : entry)))}
                   >
-                    ×
+                    <Icon name="close" className="size-3" />
                   </button>
                 </li>
               ))}
             </ul>
             <form
-              className="flex gap-2"
+              className="mt-auto flex gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                const name = (kindDrafts[item.slug] ?? "").trim();
-                if (!name) return;
-                if (item.kinds.some((kind) => kind.toLowerCase() === name.toLowerCase())) {
-                  setError(`${name} is already a kind of ${item.label}`);
-                  return;
-                }
-                setError("");
-                update(
-                  catalog.map((entry) =>
-                    entry.slug === item.slug ? { ...entry, kinds: [...entry.kinds, name] } : entry,
-                  ),
-                );
-                setKindDrafts({ ...kindDrafts, [item.slug]: "" });
+                addKind(item);
               }}
             >
-              <input
-                value={kindDrafts[item.slug] ?? ""}
-                onChange={(event) => setKindDrafts({ ...kindDrafts, [item.slug]: event.target.value })}
-                placeholder="Add a kind"
-                aria-label={`Add a kind to ${item.label}`}
-                className={controlClass}
-              />
-              <PrimaryButton type="submit">Add</PrimaryButton>
+              <input className={controlClass} aria-label={`Add a kind of ${item.label}`} placeholder="Add a kind" value={kindDrafts[item.slug] ?? ""} onChange={(event) => setKindDrafts({ ...kindDrafts, [item.slug]: event.target.value })} />
+              <QuietButton type="submit" disabled={!(kindDrafts[item.slug] ?? "").trim()}>
+                Add
+              </QuietButton>
             </form>
           </li>
         ))}
+        <li className="grid content-center rounded-xl border border-dashed border-[#b3c4c9] p-5">
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              addCategory();
+            }}
+          >
+            <div className="flex-1">
+              <Field label="New category">
+                <input className={controlClass} value={category} onChange={(event) => setCategory(event.target.value)} />
+              </Field>
+            </div>
+            <QuietButton type="submit" disabled={!category.trim()}>
+              Add
+            </QuietButton>
+          </form>
+        </li>
       </ul>
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          addCategory();
-        }}
-      >
-        <Field label="New category">
-          <input
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            placeholder="Wellness"
-            className={controlClass}
-          />
-        </Field>
-        <PrimaryButton type="submit">Add category</PrimaryButton>
-      </form>
     </div>
   );
 }

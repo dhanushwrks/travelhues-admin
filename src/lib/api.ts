@@ -52,15 +52,15 @@ export function readToken() {
   return sessionStorage.getItem(tokenKey);
 }
 
-export async function signIn(token: string) {
-  const response = await fetch(`${base}/admin/settings`, {
-    headers: { Authorization: `Bearer ${token}` },
+export async function signIn(email: string, password: string) {
+  const response = await fetch(`${base}/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
     cache: "no-store",
   });
-  if (!response.ok) {
-    throw new ApiError("That token was rejected", response.status);
-  }
-  saveToken(token);
+  if (!response.ok) throw new ApiError(await errorMessage(response), response.status);
+  saveToken(((await response.json()) as { token: string }).token);
 }
 
 export function saveToken(token: string) {
@@ -85,7 +85,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (response.status === 401) {
     clearToken();
-    throw new ApiError("That token was rejected", 401);
+    throw new ApiError("Sign in again", 401);
   }
   if (!response.ok) {
     throw new ApiError(await errorMessage(response), response.status);
