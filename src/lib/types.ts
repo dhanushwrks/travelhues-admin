@@ -293,3 +293,112 @@ export type CommissionImportResult = {
   matched: number;
   errors: { row: number; message: string }[];
 };
+
+export type DeskOverview = {
+  travellers: number;
+  creators: number;
+  suspended: number;
+  plans: { total: number; week: number; month: number; shared: number };
+  topPlaces: { name: string; count: number }[];
+  creatorTrips: number;
+  takenDown: number;
+  /** Countries whose entry rules need another look. */
+  rulesDue: string[];
+  ai: { asks: number; people: number; paused: boolean };
+  owed: number;
+};
+
+/** Why an admin turned something off. */
+export type OffMark = { reason: string; at: string } | null;
+
+export type DeskPerson = {
+  id: string;
+  username: string;
+  name: string;
+  /** Partly hidden. */
+  email: string;
+  creator: boolean;
+  country: string;
+  plans: number;
+  trips: number;
+  followerBand: string | null;
+  switchedOff: boolean;
+  suspended: OffMark;
+};
+
+export type ContentKind = "trips" | "groups" | "products";
+
+export type ContentRow = {
+  id: string;
+  title: string;
+  by: string;
+  note: string;
+  url?: string;
+  status: string;
+  featured: boolean;
+  takenDown: OffMark;
+};
+
+export type DeskContent = Record<ContentKind, ContentRow[]>;
+
+export type TripCost = {
+  country: string;
+  days: number;
+  /** Budget, Comfort, Luxury. */
+  perDay: number[];
+  totals: number[];
+  ours: number[];
+  changed: boolean;
+};
+
+export type EntryRuleCheck = {
+  country: string;
+  headline: string;
+  summary: string;
+  written: boolean;
+  checkedOn: string | null;
+  due: boolean;
+  sources: { label: string; url: string }[];
+};
+
+export type AiLimits = {
+  memberAsks: number;
+  guestAsks: number;
+  memberGuides: number;
+  guestGuides: number;
+  paused: boolean;
+};
+
+export type AiDesk = {
+  limits: AiLimits;
+  changed: boolean;
+  today: { asks: number; guides: number; people: number; guests: number; top: { username: string; asks: number }[] };
+};
+
+export type CommerceSettings = { platformFeePercent: number; platformFeeBps: number; paymentProvider: string; paymentsOpen: boolean };
+
+export type PriceBand = { kind: string; followerBand: string; lowInr: number; highInr: number };
+
+export type PayoutDesk = {
+  due: { username: string; orders: number; amount: number }[];
+  recorded: { id: string; username: string; orders: number; amount: number; status: string; createdAt: string }[];
+};
+
+export type HistoryLine = { at: string; text: string };
+
+/** A short video a creator put on a trip, for the row on the app's Home. */
+export type TripVideo = {
+  id: string;
+  by: string;
+  source: "upload" | "youtube" | "instagram";
+  /** Starts with `/media/` for an upload. */
+  url: string;
+  caption: string;
+  sample: boolean;
+  hidden: boolean;
+  promoted: boolean;
+  showing: boolean;
+  plays: number;
+  opens: number;
+  trip: { title: string } | null;
+};

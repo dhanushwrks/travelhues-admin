@@ -29,22 +29,37 @@ export function Desk({ children }: { children: React.ReactNode }) {
             priority
           />
         </Link>
-        <nav className="flex flex-1 flex-wrap gap-x-4 gap-y-1 md:mt-8 md:flex-col md:gap-1">
+        <nav className="flex min-w-0 flex-1 gap-2 overflow-x-auto md:mt-8 md:flex-none md:flex-col md:gap-1 md:overflow-visible">
           <RailLink href="/">Desk</RailLink>
-          <RailLink href="/countries">Countries</RailLink>
-          <RailLink href="/categories">Categories</RailLink>
-          <RailLink href="/waitlist">Waitlist</RailLink>
-          <RailLink href="/referrals">Referrals</RailLink>
-          <RailLink href="/settings">Settings</RailLink>
-          <RailLink href="/stories">Stories</RailLink>
-          <RailLink href="/flight-deals">Flight deals</RailLink>
-          <RailLink href="/ads">Hues ads</RailLink>
-          <RailLink href="/listings">Stays and activities</RailLink>
-          <RailLink href="/partners">Partners</RailLink>
+          <RailGroup label="People">
+            <RailLink href="/people">Accounts</RailLink>
+            <RailLink href="/waitlist">Waitlist</RailLink>
+            <RailLink href="/referrals">Referrals</RailLink>
+          </RailGroup>
+          <RailGroup label="Content">
+            <RailLink href="/creator-content">Creator content</RailLink>
+            <RailLink href="/videos">Home videos</RailLink>
+            <RailLink href="/stories">Stories</RailLink>
+            <RailLink href="/categories">Categories</RailLink>
+            <RailLink href="/countries">Countries</RailLink>
+            <RailLink href="/travel-info">Costs and visas</RailLink>
+          </RailGroup>
+          <RailGroup label="Money">
+            <RailLink href="/money">Fees and payouts</RailLink>
+            <RailLink href="/partners">Partners</RailLink>
+            <RailLink href="/listings">Stays and activities</RailLink>
+            <RailLink href="/flight-deals">Flight deals</RailLink>
+            <RailLink href="/ads">Hues ads</RailLink>
+          </RailGroup>
+          <RailGroup label="App">
+            <RailLink href="/ai">AI use</RailLink>
+            <RailLink href="/settings">Settings</RailLink>
+            <RailLink href="/history">History</RailLink>
+          </RailGroup>
         </nav>
         <button
           type="button"
-          className="text-sm text-paper/80 md:mt-auto"
+          className="shrink-0 text-sm text-paper/80 md:mt-8 md:text-left"
           onClick={() => {
             clearToken();
           }}
@@ -59,13 +74,22 @@ export function Desk({ children }: { children: React.ReactNode }) {
   );
 }
 
+function RailGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="contents md:mt-5 md:grid md:gap-0.5">
+      <span className="hidden px-3 pb-1 text-xs text-paper/60 md:block">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 function RailLink({ href, children }: { href: string; children: string }) {
   const pathname = usePathname();
   const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
   return (
     <Link
       href={href}
-      className={`rounded-md px-2 py-1.5 text-sm md:border-l-2 md:px-3 ${
+      className={`shrink-0 rounded-md px-2 py-1.5 text-sm whitespace-nowrap md:border-l-2 md:px-3 ${
         active
           ? "bg-white/10 text-white md:border-red"
           : "text-paper/70 md:border-transparent"

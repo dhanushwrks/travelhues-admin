@@ -21,6 +21,7 @@ Set `NEXT_PUBLIC_API_URL` in `.env.local` if the API is not on port 4000. Authen
 
 ## Related
 
+- [concepts/admin-controls.md](concepts/admin-controls.md)
 - [ecosystem.md](ecosystem.md)
 - [concepts/domain-glossary.md](concepts/domain-glossary.md)
 - [SCHEMA.md](SCHEMA.md)

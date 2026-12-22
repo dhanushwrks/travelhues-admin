@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { adminApi, apiBase } from "@/lib/api";
-import type { Settings, Story, WaitlistRequest } from "@/lib/types";
+import { count, rupees } from "@/lib/format";
+import type { DeskOverview, Settings, Story, WaitlistRequest } from "@/lib/types";
 
 type DeskState = {
   settings: Settings;
   requests: WaitlistRequest[];
   stories: Story[];
   countries: { code: string; name: string }[];
+  overview: DeskOverview;
 };
 
 export default function DeskHome() {
@@ -29,9 +31,10 @@ export default function DeskHome() {
           return response.json() as Promise<{ code: string; name: string }[]>;
         },
       ),
+      adminApi.overview(),
     ])
-      .then(([settings, requests, stories, countries]) => {
-        if (active) setDesk({ settings, requests, stories, countries });
+      .then(([settings, requests, stories, countries, overview]) => {
+        if (active) setDesk({ settings, requests, stories, countries, overview });
       })
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load the desk");
@@ -50,12 +53,13 @@ export default function DeskHome() {
       <div className="grid gap-2">
         <h1 className="text-3xl font-medium tracking-tight">Desk</h1>
         <p className="max-w-md text-sm leading-6 text-ink/75">
-          Countries a creator can publish in, the people waiting to join, and the settings the app
-          follows.
+          What is happening in the app, and what needs you.
         </p>
       </div>
       {error ? <p className="text-sm text-red">{error}</p> : null}
       {desk === null && !error ? <p className="text-sm">Loading the desk</p> : null}
+      {desk ? <Numbers overview={desk.overview} /> : null}
+      {desk ? <NeedsYou overview={desk.overview} waiting={waiting.length} /> : null}
       {desk ? (
         <ul className="divide-y divide-line border-y border-line">
           <LedgerLink href="/countries" label="Countries">
@@ -103,6 +107,55 @@ export default function DeskHome() {
         </ul>
       ) : null}
     </div>
+  );
+}
+
+function Numbers({ overview }: { overview: DeskOverview }) {
+  const { plans, topPlaces, ai } = overview;
+  return (
+    <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 md:grid-cols-4">
+      <Figure label="Trips planned this week" value={plans.week} note={`${plans.month} in 30 days, ${plans.shared} shared in all`} />
+      <Figure label="Travellers" value={overview.travellers} note={topPlaces.length ? `Going to ${topPlaces.slice(0, 3).map((row) => row.name).join(", ")}` : "No trips in 30 days"} />
+      <Figure label="Creators" value={overview.creators} note={`${count(overview.creatorTrips, "trip")} live`} />
+      <Figure label="AI requests today" value={ai.asks} note={ai.paused ? "AI is paused" : `From ${count(ai.people, "member")} and guests`} />
+    </dl>
+  );
+}
+
+function Figure({ label, value, note }: { label: string; value: number; note: string }) {
+  return (
+    <div className="grid content-start gap-0.5">
+      <dt className="text-sm text-ink/70">{label}</dt>
+      <dd className="text-3xl font-medium tracking-tight">{value.toLocaleString("en-IN")}</dd>
+      <dd className="text-sm text-ink/70">{note}</dd>
+    </div>
+  );
+}
+
+function NeedsYou({ overview, waiting }: { overview: DeskOverview; waiting: number }) {
+  const due = overview.rulesDue;
+  const lines = [
+    waiting > 0 ? { href: "/waitlist", text: `${count(waiting, "person", "people")} waiting to join as a creator` } : null,
+    overview.owed > 0 ? { href: "/money", text: `${rupees(overview.owed)} to pay creators for finished orders` } : null,
+    due.length > 0 ? { href: "/travel-info", text: `Visa rules to check: ${due.slice(0, 4).join(", ")}${due.length > 4 ? ` and ${due.length - 4} more` : ""}` } : null,
+    overview.ai.paused ? { href: "/ai", text: "AI is paused for everyone" } : null,
+    overview.suspended > 0 ? { href: "/people?show=suspended", text: `${count(overview.suspended, "account")} suspended` } : null,
+    overview.takenDown > 0 ? { href: "/creator-content", text: `${count(overview.takenDown, "item")} of creator content taken down` } : null,
+  ].filter((line) => line !== null);
+  return (
+    <section className="grid gap-3">
+      <h2 className="text-xl font-medium">Needs you</h2>
+      {lines.length === 0 ? <p className="text-sm text-ink/70">Nothing right now.</p> : null}
+      <ul className="grid gap-2 text-sm">
+        {lines.map((line) => (
+          <li key={line.href}>
+            <Link href={line.href} className="underline underline-offset-4">
+              {line.text}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
