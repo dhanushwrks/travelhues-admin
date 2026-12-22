@@ -224,3 +224,56 @@ export type ListingAnalytics = {
     ctr: number;
   }[];
 };
+
+export type CommissionState = "pending" | "confirmed" | "cancelled";
+
+export type CommissionTotal = {
+  currency: string;
+  bookings: number;
+  pending: number;
+  confirmed: number;
+  cancelled: number;
+};
+
+export type PartnerOverview = {
+  since: string;
+  days: number;
+  partners: {
+    key: string;
+    name: string;
+    verticals: string[];
+    connected: boolean;
+    /** Names of the server settings that connect it. */
+    settings: string[];
+    clicks: number;
+    commissions: CommissionTotal[];
+  }[];
+  surfaces: { surface: string; clicks: number }[];
+};
+
+export type CommissionRow = {
+  bookingRef: string;
+  clickRef: string;
+  status: string;
+  amount: string;
+  currency: string;
+  bookedOn: string;
+};
+
+export type PartnerCommission = {
+  id: string;
+  partnerName: string;
+  bookingRef: string;
+  clickRef: string;
+  status: CommissionState;
+  amount: number;
+  currency: string;
+  bookedOn: string | null;
+};
+
+export type CommissionImportResult = {
+  created: number;
+  updated: number;
+  matched: number;
+  errors: { row: number; message: string }[];
+};
