@@ -100,6 +100,22 @@ export type WaitlistRequest = {
   countriesTraveled: string[];
 };
 
+/** A creator a traveller told us about. */
+export type CreatorReferral = {
+  id: string;
+  name: string;
+  platform: string;
+  url: string;
+  note: string;
+  status: "new" | "contacted" | "declined";
+  /** `applied` and `joined` are found by matching their profile link. */
+  stage: "sent" | "contacted" | "applied" | "joined" | "closed";
+  /** How many travellers named the same creator. */
+  times: number;
+  by: string;
+  createdAt: string;
+};
+
 export type CreatorInvite = {
   token: string;
   createdAt: string;

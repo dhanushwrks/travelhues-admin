@@ -2,6 +2,7 @@ import type {
   CommissionImportResult,
   CommissionRow,
   CreatorInvite,
+  CreatorReferral,
   FlightDeal,
   FlightDealImportResult,
   FlightDealStorySuggestion,
@@ -138,6 +139,12 @@ export const adminApi = {
   waitlist: () => api<WaitlistRequest[]>("/admin/waitlist"),
   setWaitlistStatus: (id: string, status: "accepted" | "declined") =>
     api<WaitlistRequest>(`/admin/waitlist/${id}/status`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
+  referrals: () => api<CreatorReferral[]>("/admin/referrals"),
+  setReferralStatus: (id: string, status: CreatorReferral["status"]) =>
+    api<CreatorReferral[]>(`/admin/referrals/${id}/status`, {
       method: "POST",
       body: JSON.stringify({ status }),
     }),
