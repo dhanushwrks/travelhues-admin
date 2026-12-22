@@ -17,6 +17,7 @@ import type {
   SpotCatalogItem,
   Story,
   StoryDraft,
+  TripVideo,
   WaitlistRequest,
 } from "@/lib/types";
 
@@ -147,6 +148,12 @@ export const adminApi = {
     api<CreatorReferral[]>(`/admin/referrals/${id}/status`, {
       method: "POST",
       body: JSON.stringify({ status }),
+    }),
+  tripVideos: () => api<TripVideo[]>("/admin/trip-videos"),
+  setTripVideo: (id: string, body: Partial<Pick<TripVideo, "hidden" | "promoted">>) =>
+    api<TripVideo[]>(`/admin/trip-videos/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
     }),
   invites: () => api<CreatorInvite[]>("/admin/invites"),
   createInvite: (body: { expiresInDays: number; waitlistId?: string }) =>
