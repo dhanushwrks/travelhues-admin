@@ -293,3 +293,23 @@ export type CommissionImportResult = {
   matched: number;
   errors: { row: number; message: string }[];
 };
+
+/** A creator's short video. The app's Home plays it and a tap opens its trip. */
+export type TripVideo = {
+  id: string;
+  source: "upload" | "youtube" | "instagram";
+  /** A path on the API for uploads, a full address for links. */
+  url: string;
+  caption: string;
+  /** Made by TravelHues for a sample creator. */
+  sample: boolean;
+  hidden: boolean;
+  promoted: boolean;
+  /** Not hidden, and its trip is published. */
+  showing: boolean;
+  plays: number;
+  opens: number;
+  by: string;
+  trip: { id: string; title: string } | null;
+  createdAt: string;
+};

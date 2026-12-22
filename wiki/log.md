@@ -19,3 +19,7 @@ Added `/partners`: clicks by partner and by screen, commissions by currency, and
 ## [2026-12-22] feature | Referrals desk
 
 Added `/referrals`: creators that travellers referred in the app, by how far they got, backed by `/admin/referrals` in travelhues-api. An admin marks them contacted or closed; applied and joined come from the API, which matches profile links.
+
+## [2026-12-22] feature | Trip videos desk
+
+Added `/trip-videos`: the short videos creators add to their trips, backed by `/admin/trip-videos` in travelhues-api. An admin promotes one to the front of the app's Home or hides it. Shows plays and trip opens.
