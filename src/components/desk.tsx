@@ -39,6 +39,7 @@ export function Desk({ children }: { children: React.ReactNode }) {
           <RailLink href="/flight-deals">Flight deals</RailLink>
           <RailLink href="/ads">Hues ads</RailLink>
           <RailLink href="/listings">Stays and activities</RailLink>
+          <RailLink href="/partners">Partners</RailLink>
         </nav>
         <button
           type="button"

@@ -1,4 +1,6 @@
 import type {
+  CommissionImportResult,
+  CommissionRow,
   CreatorInvite,
   FlightDeal,
   FlightDealImportResult,
@@ -7,6 +9,8 @@ import type {
   Itinerary,
   Listing,
   ListingAnalytics,
+  PartnerCommission,
+  PartnerOverview,
   Settings,
   Spot,
   SpotCatalogItem,
@@ -197,6 +201,13 @@ export const adminApi = {
     api<Listing>(`/admin/listings/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   archiveListing: (id: string) =>
     api<Listing>(`/admin/listings/${id}/archive`, { method: "POST" }),
+  partners: (days: number) => api<PartnerOverview>(`/admin/partners?days=${days}`),
+  commissions: () => api<PartnerCommission[]>("/admin/partners/commissions"),
+  importCommissions: (body: { partner: string; rows: CommissionRow[] }) =>
+    api<CommissionImportResult>("/admin/partners/commissions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   flightDealSuggestions: (destinationCity: string, country: string) => {
     const params = new URLSearchParams();
     if (destinationCity) params.set("destinationCity", destinationCity);

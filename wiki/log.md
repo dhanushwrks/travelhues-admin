@@ -11,3 +11,7 @@ Added `/ads` list, `/ads/new` and `/ads/[id]` backed by `/admin/hue-ads` in trav
 ## [2026-12-04] feature | Listings desk
 
 Added `/listings` list with analytics, `/listings/new` and `/listings/[id]` backed by `/admin/listings` in travelhues-api. Coordinates are typed in; tracking parameter defaults to `sub_id` (Booking.com uses `label`).
+
+## [2026-12-22] feature | Partners desk
+
+Added `/partners`: clicks by partner and by screen, commissions by currency, and a CSV import (`src/lib/commission-report.ts` guesses the columns, the desk corrects them) backed by `/admin/partners` in travelhues-api. Shows which partners are connected and the names of the server settings they need.
