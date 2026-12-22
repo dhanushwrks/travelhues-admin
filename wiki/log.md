@@ -15,3 +15,7 @@ Added `/listings` list with analytics, `/listings/new` and `/listings/[id]` back
 ## [2026-12-22] feature | Partners desk
 
 Added `/partners`: clicks by partner and by screen, commissions by currency, and a CSV import (`src/lib/commission-report.ts` guesses the columns, the desk corrects them) backed by `/admin/partners` in travelhues-api. Shows which partners are connected and the names of the server settings they need.
+
+## [2026-12-22] feature | Referrals desk
+
+Added `/referrals`: creators that travellers referred in the app, by how far they got, backed by `/admin/referrals` in travelhues-api. An admin marks them contacted or closed; applied and joined come from the API, which matches profile links.
