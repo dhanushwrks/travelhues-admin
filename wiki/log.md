@@ -20,9 +20,13 @@ Added `/partners`: clicks by partner and by screen, commissions by currency, and
 
 Added `/referrals`: creators that travellers referred in the app, by how far they got, backed by `/admin/referrals` in travelhues-api. An admin marks them contacted or closed; applied and joined come from the API, which matches profile links.
 
+## [2026-12-22] feature | Trip videos desk
+
+Added `/trip-videos`: the short videos creators add to their trips, backed by `/admin/trip-videos` in travelhues-api. An admin promotes one to the front of the app's Home or hides it. Shows plays and trip opens.
+
 ## [2026-12-22] feature | Admin controls
 
-New pages: `/people`, `/creator-content`, `/videos`, `/travel-info`, `/money`, `/ai`, `/history`, and numbers with a "Needs you" list on the Desk. The menu is in groups. See [concepts/admin-controls.md](concepts/admin-controls.md). Needs the API with `/admin/desk` deployed first; `/videos` needs `/admin/trip-videos`.
+New pages: `/people`, `/creator-content`, `/trip-videos`, `/travel-info`, `/money`, `/ai`, `/history`, and numbers with a "Needs you" list on the Desk. The menu is in groups. See [concepts/admin-controls.md](concepts/admin-controls.md). Needs the API with `/admin/desk` deployed first; `/trip-videos` needs `/admin/trip-videos`.
 
 ## [2026-12-22] design | New look for every page
 

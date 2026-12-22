@@ -13,11 +13,11 @@ import { useDesk } from "@/lib/use-desk";
 const sources: Record<TripVideo["source"], string> = { upload: "Uploaded", youtube: "YouTube", instagram: "Instagram" };
 const full = (url: string) => (url.startsWith("/") ? `${apiBase}${url}` : url);
 
-type View = "all" | "promoted" | "hidden";
-const inView = (row: TripVideo, view: View) => (view === "all" ? true : view === "hidden" ? row.hidden : row.promoted && !row.hidden);
+type View = "all" | "promoted" | "waiting" | "hidden";
+const inView = (row: TripVideo, view: View) => view === "all" || (view === "hidden" ? row.hidden : view === "waiting" ? !row.showing && !row.hidden : row.promoted && !row.hidden);
 
 export default function VideosPage() {
-  const { data, error, saved, pending, run } = useDesk(adminApi.videos);
+  const { data, error, saved, pending, run } = useDesk(adminApi.tripVideos);
   const [view, setView] = useState<View>("all");
   const rows = data?.filter((row) => inView(row, view)) ?? [];
   const tab = (id: View, label: string) => ({ id, label, count: data?.filter((row) => inView(row, id)).length });
@@ -27,7 +27,7 @@ export default function VideosPage() {
       <PageHead title="Home videos">
         Short videos creators put on their trips. The app’s Home shows ten: promoted ones first, then the newest from each creator.
       </PageHead>
-      <Tabs tabs={[tab("all", "All"), tab("promoted", "Promoted"), tab("hidden", "Hidden")]} value={view} onChange={setView} />
+      <Tabs tabs={[tab("all", "All"), tab("promoted", "Promoted"), tab("waiting", "Trip not live"), tab("hidden", "Hidden")]} value={view} onChange={setView} />
       <Notice error={error} saved={saved} />
       {!data && !error ? <Loading /> : null}
       {data && rows.length === 0 ? (
@@ -60,6 +60,7 @@ export default function VideosPage() {
                     {row.by ? `@${row.by}` : "Deleted account"}, {sources[row.source]}
                     {row.sample ? ", sample" : ""}
                   </span>
+                  {row.trip ? <span className="truncate text-[13px] text-muted">Opens {row.trip.title}</span> : null}
                   <span className="text-[13px] text-muted">
                     {count(row.plays, "play")}, {count(row.opens, "trip opening")}
                   </span>
@@ -69,13 +70,13 @@ export default function VideosPage() {
                     <QuietButton
                       type="button"
                       disabled={pending}
-                      onClick={() => void run(() => adminApi.setVideo(row.id, { promoted: !row.promoted }), row.promoted ? `Stopped promoting ${name}` : `Promoted ${name}`)}
+                      onClick={() => void run(() => adminApi.setTripVideo(row.id, { promoted: !row.promoted }), row.promoted ? `Stopped promoting ${name}` : `Promoted ${name}`)}
                     >
                       <Icon name="star" />
-                      {row.promoted ? "Stop" : "Promote"}
+                      {row.promoted ? "Stop promoting" : "Promote"}
                     </QuietButton>
                   )}
-                  <QuietButton type="button" disabled={pending} onClick={() => void run(() => adminApi.setVideo(row.id, { hidden: !row.hidden }), row.hidden ? `${name} can show again` : `Hid ${name}`)}>
+                  <QuietButton type="button" disabled={pending} onClick={() => void run(() => adminApi.setTripVideo(row.id, row.hidden ? { hidden: false } : { hidden: true, promoted: false }), row.hidden ? `${name} can show again` : `Hid ${name}`)}>
                     {row.hidden ? "Show again" : "Hide"}
                   </QuietButton>
                 </div>

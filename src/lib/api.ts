@@ -11,7 +11,6 @@ import type {
   PayoutDesk,
   PriceBand,
   TripCost,
-  TripVideo,
   CommissionImportResult,
   CommissionRow,
   CreatorInvite,
@@ -30,6 +29,7 @@ import type {
   SpotCatalogItem,
   Story,
   StoryDraft,
+  TripVideo,
   WaitlistRequest,
 } from "@/lib/types";
 
@@ -120,9 +120,6 @@ export const adminApi = {
     api<DeskContent>(`/admin/desk/content/${kind}/${id}/take-down`, send("POST", { reason })),
   putBack: (kind: ContentKind, id: string) => api<DeskContent>(`/admin/desk/content/${kind}/${id}/put-back`, send("POST")),
   feature: (id: string, on: boolean) => api<DeskContent>(`/admin/desk/content/trips/${id}/feature`, send("POST", { on })),
-  videos: () => api<TripVideo[]>("/admin/trip-videos"),
-  setVideo: (id: string, change: { hidden?: boolean; promoted?: boolean }) =>
-    api<TripVideo[]>(`/admin/trip-videos/${id}`, { method: "PATCH", body: JSON.stringify(change) }),
   tripCosts: () => api<TripCost[]>("/admin/desk/costs"),
   saveTripCost: (country: string, perDay: number[] | null) =>
     api<TripCost[]>(`/admin/desk/costs/${encodeURIComponent(country)}`, send("PUT", { perDay })),
@@ -190,6 +187,12 @@ export const adminApi = {
     api<CreatorReferral[]>(`/admin/referrals/${id}/status`, {
       method: "POST",
       body: JSON.stringify({ status }),
+    }),
+  tripVideos: () => api<TripVideo[]>("/admin/trip-videos"),
+  setTripVideo: (id: string, body: Partial<Pick<TripVideo, "hidden" | "promoted">>) =>
+    api<TripVideo[]>(`/admin/trip-videos/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
     }),
   invites: () => api<CreatorInvite[]>("/admin/invites"),
   createInvite: (body: { expiresInDays: number; waitlistId?: string }) =>

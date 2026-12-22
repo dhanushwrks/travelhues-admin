@@ -387,20 +387,24 @@ export type PayoutDesk = {
 
 export type HistoryLine = { at: string; text: string };
 
-/** A short video a creator put on a trip, for the row on the app's Home. */
+/** A creator's short video. The app's Home plays it and a tap opens its trip. */
 export type TripVideo = {
   id: string;
-  by: string;
   source: "upload" | "youtube" | "instagram";
-  /** Starts with `/media/` for an upload. */
+  /** A path on the API for uploads, a full address for links. */
   url: string;
+  /** A picture of it, or empty. */
   poster: string;
   caption: string;
+  /** Made by TravelHues for a sample creator. */
   sample: boolean;
   hidden: boolean;
   promoted: boolean;
+  /** Not hidden, and its trip is published. */
   showing: boolean;
   plays: number;
   opens: number;
-  trip: { title: string } | null;
+  by: string;
+  trip: { id: string; title: string } | null;
+  createdAt: string;
 };
