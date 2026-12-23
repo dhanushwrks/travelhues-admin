@@ -17,7 +17,7 @@ export default function HistoryPage() {
   return (
     <div className="grid gap-5">
       <PageHead title="History">
-        Suspensions, content taken down or featured, trip costs and AI changes. Everyone signs in with the same account, so it cannot
+        Suspensions, personal details that were opened, content taken down or featured, trip costs and AI changes. Everyone signs in with the same account, so it cannot
         say who did it.
       </PageHead>
       <SearchBox label="Search changes" value={typed} onChange={setTyped} />

@@ -90,8 +90,10 @@ export type WaitlistRequest = {
   id: string;
   status: "pending" | "accepted" | "declined";
   createdAt: string;
+  /** Partly hidden. */
   name: string;
   country: string;
+  /** Hidden. */
   dateOfBirth: string;
   socials: { platform: string; url: string }[];
   handle: string;
@@ -314,6 +316,7 @@ export type OffMark = { reason: string; at: string } | null;
 
 export type DeskPerson = {
   id: string;
+  /** Partly hidden for travellers. Creators publish theirs. */
   username: string;
   name: string;
   /** Partly hidden. */
@@ -325,6 +328,16 @@ export type DeskPerson = {
   followerBand: string | null;
   switchedOff: boolean;
   suspended: OffMark;
+};
+
+/** One account in full, for someone who gave a reason. */
+export type PersonDetails = {
+  name: string;
+  username: string;
+  email: string;
+  dateOfBirth: string;
+  country: string;
+  homeAirport: string;
 };
 
 export type ContentKind = "trips" | "groups" | "products";

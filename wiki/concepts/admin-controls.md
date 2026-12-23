@@ -5,7 +5,7 @@ What each page sets. The API side is in the travelhues-api wiki, `concepts/admin
 | Page | What an admin can do | API |
 |------|----------------------|-----|
 | Overview `/` | See trips planned, people, AI use, and what needs them | `/admin/desk` |
-| Accounts `/people` | Find, suspend with a reason, restore, set a creator's follower band | `/admin/desk/people`, `/admin/creators/:id/follower-band` |
+| Accounts `/people` | Find by part of a name or the whole email, open personal details with a reason, suspend with a reason, restore, set a creator's follower band | `/admin/desk/people`, `.../unmask`, `/admin/creators/:id/follower-band` |
 | Creator content `/creator-content` | Feature trips; take down or put back trips, group trips and promo items | `/admin/desk/content` |
 | Home videos `/trip-videos` | Promote or hide creators' videos | `/admin/trip-videos` |
 | Costs and visas `/travel-info` | Change trip costs; see which visa rules to check (rules are changed in code) | `/admin/desk/costs`, `/admin/desk/entry-rules` |
@@ -13,7 +13,7 @@ What each page sets. The API side is in the travelhues-api wiki, `concepts/admin
 | AI use `/ai` | Today's use, daily limits, pause AI | `/admin/desk/ai` |
 | History `/history` | What was changed under `/admin/desk` | `/admin/desk/history` |
 
-The desk never shows what is in a traveller's trip, their files or passport dates, and only part of an email address. Taking something off always asks for a reason.
+The desk never shows what is in a traveller's trip, their files or passport dates, and only part of a traveller's name and of any email address. `PersonalDetails` (`src/components/personal-details.tsx`) shows the rest: it asks for a reason, the API keeps it in the history, and it hides again after a minute. The waitlist hides names and dates of birth the same way. Taking something off always asks for a reason.
 
 ## How pages are built
 

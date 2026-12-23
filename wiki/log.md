@@ -35,3 +35,7 @@ White cards on a light page, a menu with icons and waiting counts, and one set o
 ## [2026-12-23] feature | Sign-in with email and password
 
 The sign-in screen asks for an email and password and calls `POST /admin/login`. It needs an API that has that route, so deploy the API first.
+
+## [2026-12-23] feature | Personal data is hidden
+
+Accounts and the waitlist show personal data partly hidden. "Show details" asks for a reason and shows it for a minute. Needs the API with `/admin/desk/people/:id/unmask`, so deploy the API first. See [concepts/admin-controls.md](concepts/admin-controls.md).
