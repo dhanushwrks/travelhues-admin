@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { Notice, PrimaryButton } from "@/components/fields";
+import { BareButton, Notice, PrimaryButton, QuietButton } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { Avatar, Badge, Card, ConfirmButton, Empty, Loading, PageHead, Tabs } from "@/components/page-parts";
 import { adminApi, apiBase } from "@/lib/api";
+import { plainLink } from "@/lib/format";
 import type { CreatorInvite, WaitlistRequest } from "@/lib/types";
 
 const views = [
@@ -79,186 +82,139 @@ export default function WaitlistPage() {
   const visible = requests?.filter((request) => request.status === view) ?? [];
 
   return (
-    <div className="grid gap-10">
-      <div className="grid gap-1">
-        <h1 className="text-3xl font-medium tracking-tight">Waitlist</h1>
-        <p className="max-w-md text-sm leading-6 text-ink/75">
-          Read a request, accept it, then send a link that expires. That link is how a creator opens
-          an account.
-        </p>
-      </div>
+    <div className="grid gap-5">
+      <PageHead title="Waitlist">Read a request, accept it, then send an invite link. The link is how a creator opens an account, and it expires.</PageHead>
       <Notice error={error} saved={saved} />
-      <div className="flex gap-5 text-sm">
-        {views.map((item) => {
-          const count = requests?.filter((request) => request.status === item.id).length ?? 0;
-          const active = view === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={active ? "text-ink" : "text-ink/50"}
-              onClick={() => setView(item.id)}
-            >
-              {item.label}
-              {requests ? ` ${count}` : ""}
-            </button>
-          );
-        })}
-      </div>
-      {requests === null ? (
-        <p className="text-sm">Loading requests</p>
-      ) : visible.length === 0 ? (
-        <p className="text-sm text-ink/70">{emptyCopy(view)}</p>
-      ) : (
-        <ul className="divide-y divide-line border-y border-line">
-          {visible.map((request) => (
-            <li key={request.id} className="grid gap-3 py-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg">{request.name}</h2>
-                <span className="text-sm text-ink/70">{statusLabel(request.status)}</span>
-              </div>
-              <p className="text-sm text-ink/75">
-                @{request.handle} · {countryNames.get(request.country) ?? request.country} · born{" "}
-                {formatDate(request.dateOfBirth)}
-              </p>
-              <p className="max-w-lg text-sm leading-6">{request.bio}</p>
-              <ul className="grid gap-1 text-sm">
-                {request.socials.map((link) => (
-                  <li key={link.url}>
-                    <a href={link.url} className="underline" target="_blank" rel="noreferrer">
-                      {linkLabel(link.url)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              {request.hobbies.length > 0 ? (
-                <p className="text-sm text-ink/75">{request.hobbies.join(", ")}</p>
-              ) : null}
-              {request.status === "pending" ? (
-                <div className="flex items-center gap-4">
-                  <PrimaryButton
-                    type="button"
-                    onClick={() =>
-                      void run(
-                        () => adminApi.setWaitlistStatus(request.id, "accepted").then(() => undefined),
-                        "Request accepted",
-                      )
-                    }
-                  >
-                    Accept
-                  </PrimaryButton>
-                  <button
-                    type="button"
-                    className="text-sm text-ink/70"
-                    onClick={() =>
-                      void run(
-                        () => adminApi.setWaitlistStatus(request.id, "declined").then(() => undefined),
-                        "Request declined",
-                      )
-                    }
-                  >
-                    Decline
-                  </button>
-                </div>
-              ) : null}
-              {request.status === "accepted" ? (
-                <InviteButton
-                  days={days}
-                  onDays={setDays}
-                  onCreate={() =>
-                    void run(async () => {
-                      const invite = await adminApi.createInvite({
-                        expiresInDays: Number(days),
-                        waitlistId: request.id,
-                      });
-                      await copyInvite(invite.url);
-                    }, "Invite copied")
-                  }
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      <section className="grid gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="grid gap-1">
-            <h2 className="text-xl font-medium">Invite links</h2>
-            <p className="text-sm text-ink/70">A link can also be sent without a request.</p>
-          </div>
-          <InviteButton
-            days={days}
-            onDays={setDays}
-            onCreate={() =>
-              void run(async () => {
-                const invite = await adminApi.createInvite({ expiresInDays: Number(days) });
-                await copyInvite(invite.url);
-              }, "Invite copied")
-            }
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid min-w-0 gap-4">
+          <Tabs
+            tabs={views.map((item) => ({ ...item, count: requests?.filter((request) => request.status === item.id).length }))}
+            value={view}
+            onChange={setView}
           />
+          {requests === null && !error ? <Loading rows={3} /> : null}
+          {requests && visible.length === 0 ? (
+            <Card flush>
+              <Empty icon="inbox" title={view === "pending" ? "No one is waiting" : "Nobody here"}>
+                {view === "pending" ? "New requests from creators show up here." : undefined}
+              </Empty>
+            </Card>
+          ) : null}
+          {visible.map((request) => (
+            <Card key={request.id}>
+              <article className="grid gap-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={request.name} />
+                  <div className="grid min-w-0">
+                    <h2 className="text-[15px] font-semibold">{request.name}</h2>
+                    <p className="text-[13px] text-muted">
+                      @{request.handle}, {countryNames.get(request.country) ?? request.country}, born {formatDate(request.dateOfBirth)}
+                    </p>
+                  </div>
+                </div>
+                <p className="max-w-2xl">{request.bio}</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+                  {request.socials.map((link) => (
+                    <a key={link.url} href={link.url} className="flex items-center gap-1 break-all text-data hover:underline" target="_blank" rel="noreferrer">
+                      {plainLink(link.url)}
+                      <Icon name="external" className="size-3.5" />
+                    </a>
+                  ))}
+                </div>
+                {request.hobbies.length > 0 ? (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {request.hobbies.map((hobby) => (
+                      <li key={hobby}>
+                        <Badge>{hobby}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {request.status === "pending" ? (
+                  <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+                    <PrimaryButton type="button" onClick={() => void run(() => adminApi.setWaitlistStatus(request.id, "accepted").then(() => undefined), `Accepted ${request.name}. Now send an invite`)}>
+                      Accept
+                    </PrimaryButton>
+                    <QuietButton type="button" onClick={() => void run(() => adminApi.setWaitlistStatus(request.id, "declined").then(() => undefined), `Declined ${request.name}`)}>
+                      Decline
+                    </QuietButton>
+                  </div>
+                ) : null}
+                {request.status === "accepted" ? (
+                  <div className="border-t border-line pt-4">
+                    <InviteButton
+                      days={days}
+                      onDays={setDays}
+                      onCreate={() =>
+                        void run(async () => {
+                          const invite = await adminApi.createInvite({ expiresInDays: Number(days), waitlistId: request.id });
+                          await copyInvite(invite.url);
+                        }, "Invite link copied")
+                      }
+                    />
+                  </div>
+                ) : null}
+              </article>
+            </Card>
+          ))}
         </div>
-        {invites === null ? null : invites.length === 0 ? (
-          <p className="text-sm text-ink/70">No links yet.</p>
-        ) : (
-          <ul className="divide-y divide-line border-y border-line">
-            {invites.map((invite) => (
-              <li key={invite.token} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                <div>
-                  <p>{inviteState(invite)}</p>
-                  <p className="text-ink/70">Expires {formatDate(invite.expiresAt.slice(0, 10))}</p>
-                </div>
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    className="text-ink/80"
-                    onClick={() => {
-                      void copyInvite(invite.url).then(() => setSaved("Invite copied"));
-                    }}
-                  >
-                    Copy
-                  </button>
-                  {invite.usedAt ? null : (
-                    <button
-                      type="button"
-                      className="text-red"
-                      onClick={() => void run(() => adminApi.revokeInvite(invite.token), "Invite revoked")}
-                    >
-                      Revoke
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
+        <Card title="Invite links" description="You can also send a link without a request." flush>
+          <div className="px-5 pb-4">
+            <InviteButton
+              days={days}
+              onDays={setDays}
+              onCreate={() =>
+                void run(async () => {
+                  const invite = await adminApi.createInvite({ expiresInDays: Number(days) });
+                  await copyInvite(invite.url);
+                }, "Invite link copied")
+              }
+            />
+          </div>
+          {invites?.length === 0 ? <p className="border-t border-line px-5 py-4 text-[13px] text-muted">No links yet.</p> : null}
+          <ul className="divide-y divide-line border-t border-line empty:hidden">
+            {invites?.map((invite) => {
+              const state = inviteState(invite);
+              return (
+                <li key={invite.token} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                  <span className="grid gap-0.5">
+                    <Badge tone={state === "Open" ? "good" : "plain"}>{state}</Badge>
+                    <span className="text-xs text-muted">Until {formatDate(invite.expiresAt.slice(0, 10))}</span>
+                  </span>
+                  <span className="flex gap-1">
+                    {state === "Open" ? (
+                      <BareButton type="button" onClick={() => void copyInvite(invite.url).then(() => setSaved("Invite link copied"))}>
+                        <Icon name="copy" />
+                        Copy
+                      </BareButton>
+                    ) : null}
+                    {invite.usedAt ? null : (
+                      <ConfirmButton label="Revoke" title="Revoke this link?" effect="Whoever has it can no longer use it to join." onConfirm={() => run(() => adminApi.revokeInvite(invite.token), "Invite revoked")} />
+                    )}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-        )}
-      </section>
+        </Card>
+      </div>
     </div>
   );
 }
 
-function InviteButton({
-  days,
-  onDays,
-  onCreate,
-}: {
-  days: string;
-  onDays: (days: string) => void;
-  onCreate: () => void;
-}) {
+function InviteButton({ days, onDays, onCreate }: { days: string; onDays: (days: string) => void; onCreate: () => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <select
-        className="rounded-md border border-line bg-paper px-3 py-2 text-sm text-ink"
-        value={days}
-        onChange={(event) => onDays(event.target.value)}
-      >
-        <option value="3">3 days</option>
-        <option value="7">7 days</option>
-        <option value="14">14 days</option>
-        <option value="30">30 days</option>
+    <div className="flex flex-wrap items-center gap-2">
+      <select aria-label="The link works for" className="min-h-10 rounded-lg border border-line bg-paper px-3 text-[13px]" value={days} onChange={(event) => onDays(event.target.value)}>
+        {["3", "7", "14", "30"].map((value) => (
+          <option key={value} value={value}>
+            {value} days
+          </option>
+        ))}
       </select>
       <PrimaryButton type="button" onClick={onCreate}>
-        Create invite
+        <Icon name="copy" />
+        Create and copy link
       </PrimaryButton>
     </div>
   );
@@ -271,18 +227,6 @@ async function copyInvite(url: string | undefined) {
   } catch {
     return;
   }
-}
-
-function statusLabel(status: WaitlistRequest["status"]) {
-  if (status === "accepted") return "Accepted";
-  if (status === "declined") return "Declined";
-  return "Waiting";
-}
-
-function emptyCopy(view: (typeof views)[number]["id"]) {
-  if (view === "accepted") return "No accepted requests.";
-  if (view === "declined") return "No declined requests.";
-  return "No one is waiting.";
 }
 
 function inviteState(invite: CreatorInvite) {
@@ -299,12 +243,3 @@ function formatDate(value: string) {
   return `${Number(match[3])} ${month} ${match[1]}`;
 }
 
-function linkLabel(url: string) {
-  try {
-    const parsed = new URL(url);
-    const path = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/$/, "");
-    return `${parsed.hostname.replace(/^www\./, "")}${path}`;
-  } catch {
-    return url;
-  }
-}

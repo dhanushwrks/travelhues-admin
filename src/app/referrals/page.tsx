@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Notice, PrimaryButton } from "@/components/fields";
+import { Notice, PrimaryButton, QuietButton } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { Avatar, Badge, Card, Empty, Loading, PageHead, Tabs } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
+import { day, plainLink } from "@/lib/format";
 import type { CreatorReferral } from "@/lib/types";
 
 const views = [
@@ -61,80 +64,61 @@ export default function ReferralsPage() {
   const visible = inView(view);
 
   return (
-    <div className="grid gap-10">
-      <div className="grid gap-1">
-        <h1 className="text-3xl font-medium tracking-tight">Referrals</h1>
-        <p className="max-w-lg text-sm leading-6 text-ink/75">
-          Creators that travellers want on Travelhues. Write to them, then send an invite link from the{" "}
-          <Link href="/waitlist" className="underline">
-            waitlist
-          </Link>
-          . Applying and joining show up here by themselves when the profile link is the same.
-        </p>
-      </div>
+    <div className="grid gap-5">
+      <PageHead title="Referrals">
+        Creators that travellers want on Travelhues. Write to them, then send an invite link from the{" "}
+        <Link href="/waitlist" className="underline">
+          waitlist
+        </Link>
+        . Applying and joining show up here by themselves when the profile link is the same.
+      </PageHead>
+      <Tabs tabs={views.map((item) => ({ id: item.id, label: item.label, count: rows ? inView(item.id).length : undefined }))} value={view} onChange={setView} />
       <Notice error={error} saved={saved} />
-      <div className="flex flex-wrap gap-5 text-sm">
-        {views.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={view === item.id}
-            className={view === item.id ? "text-ink" : "text-ink/50"}
-            onClick={() => setView(item.id)}
-          >
-            {item.label}
-            {rows ? ` ${inView(item.id).length}` : ""}
-          </button>
-        ))}
-      </div>
-      {rows === null ? (
-        error ? null : <p className="text-sm">Loading referrals</p>
-      ) : visible.length === 0 ? (
-        <p className="text-sm text-ink/70">Nobody here.</p>
-      ) : (
-        <ul className="divide-y divide-line border-y border-line">
-          {visible.map((row) => (
-            <li key={row.id} className="grid gap-3 py-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg">{row.name}</h2>
-                <span className="text-sm text-ink/70">{stageNames[row.stage]}</span>
-              </div>
-              <a href={row.url} className="text-sm underline" target="_blank" rel="noreferrer nofollow">
-                {row.url.replace(/^https:\/\/(www\.)?/, "")}
-              </a>
-              {row.note ? <p className="max-w-lg text-sm leading-6">{row.note}</p> : null}
-              <p className="text-sm text-ink/70">
-                {row.by ? `From @${row.by}` : "From a deleted account"} on {day(row.createdAt)}
-                {row.times > 1 ? `, named by ${row.times} travellers` : ""}
-              </p>
-              {row.stage === "sent" || row.stage === "contacted" || row.stage === "closed" ? (
-                <div className="flex items-center gap-4">
-                  {row.stage === "sent" ? (
-                    <PrimaryButton type="button" onClick={() => void mark(row, "contacted", "Marked as contacted")}>
-                      I contacted them
-                    </PrimaryButton>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="text-sm text-ink/70"
-                    onClick={() =>
-                      void (row.stage === "closed"
-                        ? mark(row, "new", "Opened again")
-                        : mark(row, "declined", "Closed"))
-                    }
-                  >
-                    {row.stage === "closed" ? "Open again" : "Close"}
-                  </button>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+      {rows === null && !error ? <Loading /> : null}
+      {rows ? (
+        <Card flush>
+          {visible.length === 0 ? (
+            <Empty icon="heart" title="Nobody here">
+              {rows.length === 0 ? "Creators that travellers refer in the app show up here." : undefined}
+            </Empty>
+          ) : (
+            <ul className="divide-y divide-line">
+              {visible.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 py-4">
+                  <Avatar name={row.name} />
+                  <div className="grid min-w-0 flex-1 basis-64 gap-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{row.name}</span>
+                      <Badge tone={row.stage === "joined" ? "good" : row.stage === "applied" ? "warn" : "plain"}>{stageNames[row.stage]}</Badge>
+                      {row.times > 1 ? <Badge tone="good">Named by {row.times} travellers</Badge> : null}
+                    </span>
+                    <a href={row.url} className="flex w-fit items-center gap-1 text-[13px] break-all text-data hover:underline" target="_blank" rel="noreferrer nofollow">
+                      {plainLink(row.url)}
+                      <Icon name="external" className="size-3.5" />
+                    </a>
+                    {row.note ? <p className="max-w-xl">{row.note}</p> : null}
+                    <span className="text-[13px] text-muted">
+                      {row.by ? `From @${row.by}` : "From a deleted account"}, {day(row.createdAt)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {row.stage === "sent" ? (
+                      <PrimaryButton type="button" onClick={() => void mark(row, "contacted", "Marked as contacted")}>
+                        I contacted them
+                      </PrimaryButton>
+                    ) : null}
+                    {row.stage === "sent" || row.stage === "contacted" || row.stage === "closed" ? (
+                      <QuietButton type="button" onClick={() => void (row.stage === "closed" ? mark(row, "new", "Opened again") : mark(row, "declined", "Closed"))}>
+                        {row.stage === "closed" ? "Open again" : "Close"}
+                      </QuietButton>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ) : null}
     </div>
   );
-}
-
-function day(value: string) {
-  return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }

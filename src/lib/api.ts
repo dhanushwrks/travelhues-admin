@@ -1,4 +1,16 @@
 import type {
+  AiDesk,
+  AiLimits,
+  CommerceSettings,
+  ContentKind,
+  DeskContent,
+  DeskOverview,
+  DeskPerson,
+  EntryRuleCheck,
+  HistoryLine,
+  PayoutDesk,
+  PriceBand,
+  TripCost,
   CommissionImportResult,
   CommissionRow,
   CreatorInvite,
@@ -40,15 +52,15 @@ export function readToken() {
   return sessionStorage.getItem(tokenKey);
 }
 
-export async function signIn(token: string) {
-  const response = await fetch(`${base}/admin/settings`, {
-    headers: { Authorization: `Bearer ${token}` },
+export async function signIn(email: string, password: string) {
+  const response = await fetch(`${base}/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
     cache: "no-store",
   });
-  if (!response.ok) {
-    throw new ApiError("That token was rejected", response.status);
-  }
-  saveToken(token);
+  if (!response.ok) throw new ApiError(await errorMessage(response), response.status);
+  saveToken(((await response.json()) as { token: string }).token);
 }
 
 export function saveToken(token: string) {
@@ -73,7 +85,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (response.status === 401) {
     clearToken();
-    throw new ApiError("That token was rejected", 401);
+    throw new ApiError("Sign in again", 401);
   }
   if (!response.ok) {
     throw new ApiError(await errorMessage(response), response.status);
@@ -93,7 +105,34 @@ async function errorMessage(response: Response) {
   return response.statusText;
 }
 
+const send = (method: "POST" | "PUT", body: unknown = {}): RequestInit => ({ method, body: JSON.stringify(body) });
+
 export const adminApi = {
+  overview: () => api<DeskOverview>("/admin/desk"),
+  people: (q: string, show: string) =>
+    api<{ total: number; people: DeskPerson[] }>(`/admin/desk/people?${new URLSearchParams({ q, show })}`),
+  suspend: (id: string, reason: string) => api<void>(`/admin/desk/people/${id}/suspend`, send("POST", { reason })),
+  restore: (id: string) => api<void>(`/admin/desk/people/${id}/restore`, send("POST")),
+  setFollowerBand: (id: string, followerBand: string) =>
+    api<void>(`/admin/creators/${id}/follower-band`, send("PUT", { followerBand })),
+  content: () => api<DeskContent>("/admin/desk/content"),
+  takeDown: (kind: ContentKind, id: string, reason: string) =>
+    api<DeskContent>(`/admin/desk/content/${kind}/${id}/take-down`, send("POST", { reason })),
+  putBack: (kind: ContentKind, id: string) => api<DeskContent>(`/admin/desk/content/${kind}/${id}/put-back`, send("POST")),
+  feature: (id: string, on: boolean) => api<DeskContent>(`/admin/desk/content/trips/${id}/feature`, send("POST", { on })),
+  tripCosts: () => api<TripCost[]>("/admin/desk/costs"),
+  saveTripCost: (country: string, perDay: number[] | null) =>
+    api<TripCost[]>(`/admin/desk/costs/${encodeURIComponent(country)}`, send("PUT", { perDay })),
+  entryRules: () => api<EntryRuleCheck[]>("/admin/desk/entry-rules"),
+  ai: () => api<AiDesk>("/admin/desk/ai"),
+  saveAi: (limits: AiLimits) => api<AiDesk>("/admin/desk/ai", send("PUT", limits)),
+  payouts: () => api<PayoutDesk>("/admin/desk/payouts"),
+  runPayouts: () => api<unknown[]>("/admin/payouts/run", send("POST")),
+  commerce: () => api<CommerceSettings>("/admin/commerce/settings"),
+  saveFee: (platformFeeBps: number) => api<CommerceSettings>("/admin/commerce/settings", send("PUT", { platformFeeBps })),
+  priceBands: () => api<PriceBand[]>("/admin/price-bands"),
+  savePriceBands: (bands: PriceBand[]) => api<PriceBand[]>("/admin/price-bands", send("PUT", bands)),
+  history: () => api<HistoryLine[]>("/admin/desk/history"),
   settings: () => api<Settings>("/admin/settings"),
   saveSettings: (body: Settings) =>
     api<Settings>("/admin/settings", {

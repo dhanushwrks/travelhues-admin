@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
-import { Field, PrimaryButton, controlClass } from "@/components/fields";
+import { Field, Notice, PrimaryButton, controlClass } from "@/components/fields";
+import { Card, PageHead } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import type { FlightDealImportResult } from "@/lib/types";
 
@@ -32,47 +32,36 @@ export default function ImportFlightDealsPage() {
   }
 
   return (
-    <div className="grid max-w-3xl gap-6">
-      <div className="grid gap-1">
-        <h1 className="text-3xl font-medium tracking-tight">Import flight deals</h1>
-        <p className="text-sm text-ink/75">
-          Paste CSV with the header row. See travelhues-app seed/flight-deals-api.md for columns.
-        </p>
-      </div>
-      <form className="grid gap-4" onSubmit={submit}>
-        <Field label="CSV">
-          <textarea
-            className={`${controlClass} min-h-64 font-mono text-xs`}
-            value={csv}
-            onChange={(event) => setCsv(event.target.value)}
-          />
-        </Field>
-        {error ? <p className="text-sm text-red">{error}</p> : null}
-        <PrimaryButton type="submit" disabled={busy}>
-          {busy ? "Importing…" : "Import"}
-        </PrimaryButton>
-      </form>
+    <div className="grid max-w-4xl gap-5">
+      <PageHead back={{ href: "/flight-deals", label: "Flight deals" }} title="Import flight deals">
+        Paste rows from a spreadsheet saved as CSV. Keep the first line: it names the columns.
+      </PageHead>
+      <Card>
+        <form className="grid gap-4" onSubmit={submit}>
+          <Field label="CSV">
+            <textarea className={`${controlClass} min-h-64 font-mono text-xs`} value={csv} onChange={(event) => setCsv(event.target.value)} />
+          </Field>
+          <Notice error={error} saved="" />
+          <div className="flex justify-end">
+            <PrimaryButton type="submit" disabled={busy || csv.trim() === sampleHeader}>
+              {busy ? "Importing" : "Import"}
+            </PrimaryButton>
+          </div>
+        </form>
+      </Card>
       {result ? (
-        <div className="grid gap-2 rounded-md border border-line p-4 text-sm">
-          <p>
-            Created {result.created}, updated {result.updated}.
-          </p>
+        <Card title={`${result.created} added, ${result.updated} updated`} description={result.errors.length ? undefined : "Every row was fine."}>
           {result.errors.length ? (
-            <ul className="grid gap-1 text-red">
+            <ul className="grid gap-1 text-danger">
               {result.errors.map((item) => (
                 <li key={`${item.row}-${item.message}`}>
                   Row {item.row}: {item.message}
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="text-ink/70">No row errors.</p>
-          )}
-        </div>
+          ) : null}
+        </Card>
       ) : null}
-      <Link href="/flight-deals" className="text-sm underline">
-        Back to deals
-      </Link>
     </div>
   );
 }

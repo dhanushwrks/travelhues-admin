@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Field, Notice, PrimaryButton, QuietButton, controlClass } from "@/components/fields";
+import { Card } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import {
   fields,
@@ -73,14 +74,8 @@ export function CommissionImport({
   }
 
   return (
-    <section className="grid gap-4">
-      <div className="grid gap-1">
-        <h2 className="text-xl font-medium">Import a commission report</h2>
-        <p className="max-w-lg text-sm text-ink/75">
-          Download the report from the partner’s site as CSV. Importing the same booking again
-          updates it, so you can send the newest report every time.
-        </p>
-      </div>
+    <Card title="Import a commission report" description="Download the report from the partner’s site as CSV. Importing the same booking again updates it, so you can send the newest report every time.">
+      <div className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Partner">
           <select className={controlClass} value={partner} onChange={(event) => setPartner(event.target.value)}>
@@ -95,7 +90,7 @@ export function CommissionImport({
           <input
             type="file"
             accept=".csv,text/csv"
-            className={controlClass}
+            className={`${controlClass} file:mr-3 file:rounded-md file:border-0 file:bg-mist file:px-2.5 file:py-0.5 file:text-[13px]`}
             onChange={(event) => {
               const input = event.target;
               void pick(input.files?.[0]).finally(() => {
@@ -141,10 +136,10 @@ export function CommissionImport({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="text-ink/70">
+              <thead className="text-xs text-muted">
                 <tr className="border-b border-line">
                   {fields.map((field) => (
-                    <th key={field.key} className="py-2 pr-4 font-normal">
+                    <th key={field.key} className="py-2 pr-4 font-medium">
                       {field.label}
                     </th>
                   ))}
@@ -164,7 +159,7 @@ export function CommissionImport({
             </table>
           </div>
           {missing.length > 0 ? (
-            <p className="text-sm text-red">Choose a column for: {missing.map((field) => field.label.toLowerCase()).join(", ")}.</p>
+            <p className="text-sm text-danger">Choose a column for: {missing.map((field) => field.label.toLowerCase()).join(", ")}.</p>
           ) : null}
           <div className="flex gap-2">
             <PrimaryButton type="button" disabled={pending || missing.length > 0} onClick={() => void send()}>
@@ -186,7 +181,7 @@ export function CommissionImport({
       />
       {result && result.errors.length > 0 ? (
         <div className="grid gap-1 text-sm">
-          <p className="text-red">{result.errors.length} {result.errors.length === 1 ? "row was" : "rows were"} left out:</p>
+          <p className="text-danger">{result.errors.length} {result.errors.length === 1 ? "row was" : "rows were"} left out:</p>
           <ul className="grid gap-1">
             {result.errors.slice(0, 20).map((item) => (
               <li key={item.row}>
@@ -196,6 +191,7 @@ export function CommissionImport({
           </ul>
         </div>
       ) : null}
-    </section>
+      </div>
+    </Card>
   );
 }

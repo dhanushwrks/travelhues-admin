@@ -13,6 +13,7 @@
 | Page | Summary |
 |------|---------|
 | [concepts/domain-glossary.md](concepts/domain-glossary.md) | Admin-specific terms |
+| [concepts/admin-controls.md](concepts/admin-controls.md) | Every control page, what it sets and which API route it uses |
 
 ## Reference
 

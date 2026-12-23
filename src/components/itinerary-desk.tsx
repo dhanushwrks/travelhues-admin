@@ -1,16 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
+  BareButton,
   Field,
   Notice,
   PrimaryButton,
   QuietButton,
   controlClass,
 } from "@/components/fields";
+import { Icon } from "@/components/icon";
+import { Card, ConfirmButton, PageHead, SaveBar } from "@/components/page-parts";
 import { adminApi } from "@/lib/api";
 import type { Block, Day, Itinerary, Spot } from "@/lib/types";
 
@@ -95,7 +97,7 @@ export function ItineraryDesk({
   }
 
   async function onDelete() {
-    if (!itinerarySlug || !window.confirm(`Delete ${itinerary.title}?`)) return;
+    if (!itinerarySlug) return;
     setPending(true);
     try {
       await adminApi.deleteItinerary(storySlug, itinerarySlug);
@@ -107,161 +109,149 @@ export function ItineraryDesk({
   }
 
   return (
-    <form onSubmit={onSave} className="grid gap-6">
-      <div className="flex items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <Link href={`/stories/${storySlug}`} className="text-sm text-ink/70">
-            Back to the story
-          </Link>
-          <h1 className="text-3xl font-medium tracking-tight">
-            {creating ? "New itinerary" : itinerary.title || "Itinerary"}
-          </h1>
+    <form onSubmit={onSave} className="grid gap-4">
+      <PageHead
+        back={{ href: `/stories/${storySlug}`, label: "Back to the story" }}
+        title={creating ? "New itinerary" : itinerary.title || "Itinerary"}
+        actions={creating ? null : <ConfirmButton label="Delete itinerary" title={`Delete ${itinerary.title}?`} effect="This cannot be undone." disabled={pending} onConfirm={onDelete} />}
+      />
+      <Notice error={error} saved={saved} />
+      <Card title="About it">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {creating ? (
+            <Field label="Address" hint="The end of the page’s link, such as three-slow-days">
+                        <input
+                          className={controlClass}
+                          value={itinerary.slug}
+                          onChange={(event) => setItinerary({ ...itinerary, slug: event.target.value })}
+                          required
+                        />
+                      </Field>
+          ) : null}
+          <Field label="Title" wide>
+            <input
+              className={controlClass}
+              value={itinerary.title}
+              onChange={(event) => setItinerary({ ...itinerary, title: event.target.value })}
+              required
+            />
+          </Field>
+          <Field label="Cover picture link" wide>
+            <input
+              className={controlClass}
+              value={itinerary.coverUrl}
+              onChange={(event) => setItinerary({ ...itinerary, coverUrl: event.target.value })}
+              required
+            />
+          </Field>
+          <Field label="Summary" wide>
+            <textarea
+              className={`${controlClass} min-h-24`}
+              value={itinerary.summary}
+              onChange={(event) => setItinerary({ ...itinerary, summary: event.target.value })}
+              required
+            />
+          </Field>
         </div>
+      </Card>
+      {itinerary.days.map((day, dayIndex) => (
+        <Card
+          key={dayIndex}
+          title={`Day ${dayIndex + 1}`}
+          actions={
+            <BareButton
+              type="button"
+              onClick={() => setItinerary((current) => ({ ...current, days: current.days.filter((_, index) => index !== dayIndex) }))}
+              disabled={itinerary.days.length === 1}
+            >
+              <Icon name="trash" />
+              Remove day
+            </BareButton>
+          }
+        >
+          <div className="grid gap-3">
+            <Field label="Day title">
+              <input
+                className={controlClass}
+                value={day.title}
+                onChange={(event) => updateDay(dayIndex, { ...day, title: event.target.value })}
+                required
+              />
+            </Field>
+            {day.blocks.map((block, blockIndex) => (
+              <BlockRow
+                key={blockIndex}
+                block={block}
+                spots={spots}
+                onChange={(next) =>
+                  updateDay(dayIndex, {
+                    ...day,
+                    blocks: day.blocks.map((item, index) =>
+                      index === blockIndex ? next : item,
+                    ),
+                  })
+                }
+                onMove={(direction) => {
+                  const target = blockIndex + direction;
+                  if (target < 0 || target >= day.blocks.length) return;
+                  const blocks = [...day.blocks];
+                  const [moved] = blocks.splice(blockIndex, 1);
+                  if (!moved) return;
+                  blocks.splice(target, 0, moved);
+                  updateDay(dayIndex, { ...day, blocks });
+                }}
+                onRemove={() =>
+                  updateDay(dayIndex, {
+                    ...day,
+                    blocks: day.blocks.filter((_, index) => index !== blockIndex),
+                  })
+                }
+              />
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <QuietButton
+                type="button"
+                onClick={() =>
+                  updateDay(dayIndex, {
+                    ...day,
+                    blocks: [...day.blocks, { kind: "note", body: "" }],
+                  })
+                }
+              >
+                <Icon name="plus" />
+                Add a note
+              </QuietButton>
+              <QuietButton
+                type="button"
+                onClick={() =>
+                  updateDay(dayIndex, {
+                    ...day,
+                    blocks: [
+                      ...day.blocks,
+                      { kind: "spot", spotId: spots[0]?.id ?? "", body: "" },
+                    ],
+                  })
+                }
+                disabled={spots.length === 0}
+              >
+                <Icon name="plus" />
+                Add a spot
+              </QuietButton>
+            </div>
+          </div>
+        </Card>
+      ))}
+      <div>
+        <QuietButton type="button" onClick={() => setItinerary((current) => ({ ...current, days: [...current.days, { title: `Day ${current.days.length + 1}`, blocks: [] }] }))}>
+          <Icon name="plus" />
+          Add a day
+        </QuietButton>
+      </div>
+      <SaveBar>
         <PrimaryButton type="submit" disabled={pending}>
           {creating ? "Create itinerary" : "Save itinerary"}
         </PrimaryButton>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {creating ? (
-          <Field label="Slug">
-            <input
-              className={controlClass}
-              value={itinerary.slug}
-              onChange={(event) => setItinerary({ ...itinerary, slug: event.target.value })}
-              required
-            />
-          </Field>
-        ) : null}
-        <Field label="Title">
-          <input
-            className={controlClass}
-            value={itinerary.title}
-            onChange={(event) => setItinerary({ ...itinerary, title: event.target.value })}
-            required
-          />
-        </Field>
-        <Field label="Cover URL">
-          <input
-            className={controlClass}
-            value={itinerary.coverUrl}
-            onChange={(event) => setItinerary({ ...itinerary, coverUrl: event.target.value })}
-            required
-          />
-        </Field>
-        <Field label="Summary">
-          <textarea
-            className={`${controlClass} min-h-24 md:col-span-2`}
-            value={itinerary.summary}
-            onChange={(event) => setItinerary({ ...itinerary, summary: event.target.value })}
-            required
-          />
-        </Field>
-      </div>
-      {itinerary.days.map((day, dayIndex) => (
-        <section key={dayIndex} className="grid gap-3 border-t border-line pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg">Day {dayIndex + 1}</h2>
-            <QuietButton
-              type="button"
-              onClick={() =>
-                setItinerary((current) => ({
-                  ...current,
-                  days: current.days.filter((_, index) => index !== dayIndex),
-                }))
-              }
-              disabled={itinerary.days.length === 1}
-            >
-              Remove day
-            </QuietButton>
-          </div>
-          <Field label="Day title">
-            <input
-              className={controlClass}
-              value={day.title}
-              onChange={(event) => updateDay(dayIndex, { ...day, title: event.target.value })}
-              required
-            />
-          </Field>
-          {day.blocks.map((block, blockIndex) => (
-            <BlockRow
-              key={blockIndex}
-              block={block}
-              spots={spots}
-              onChange={(next) =>
-                updateDay(dayIndex, {
-                  ...day,
-                  blocks: day.blocks.map((item, index) =>
-                    index === blockIndex ? next : item,
-                  ),
-                })
-              }
-              onMove={(direction) => {
-                const target = blockIndex + direction;
-                if (target < 0 || target >= day.blocks.length) return;
-                const blocks = [...day.blocks];
-                const [moved] = blocks.splice(blockIndex, 1);
-                if (!moved) return;
-                blocks.splice(target, 0, moved);
-                updateDay(dayIndex, { ...day, blocks });
-              }}
-              onRemove={() =>
-                updateDay(dayIndex, {
-                  ...day,
-                  blocks: day.blocks.filter((_, index) => index !== blockIndex),
-                })
-              }
-            />
-          ))}
-          <div className="flex gap-3">
-            <QuietButton
-              type="button"
-              onClick={() =>
-                updateDay(dayIndex, {
-                  ...day,
-                  blocks: [...day.blocks, { kind: "note", body: "" }],
-                })
-              }
-            >
-              Add a note
-            </QuietButton>
-            <QuietButton
-              type="button"
-              onClick={() =>
-                updateDay(dayIndex, {
-                  ...day,
-                  blocks: [
-                    ...day.blocks,
-                    { kind: "spot", spotId: spots[0]?.id ?? "", body: "" },
-                  ],
-                })
-              }
-              disabled={spots.length === 0}
-            >
-              Add a spot
-            </QuietButton>
-          </div>
-        </section>
-      ))}
-      <QuietButton
-        type="button"
-        onClick={() =>
-          setItinerary((current) => ({
-            ...current,
-            days: [
-              ...current.days,
-              { title: `Day ${current.days.length + 1}`, blocks: [] },
-            ],
-          }))
-        }
-      >
-        Add a day
-      </QuietButton>
-      {!creating ? (
-        <QuietButton type="button" onClick={onDelete} disabled={pending}>
-          Delete itinerary
-        </QuietButton>
-      ) : null}
-      <Notice error={error} saved={saved} />
+      </SaveBar>
     </form>
   );
 }
@@ -280,9 +270,10 @@ function BlockRow({
   onRemove: () => void;
 }) {
   return (
-    <div className="grid gap-3 bg-paper p-3 md:grid-cols-[140px_minmax(0,1fr)_auto]">
+    <div className="grid gap-3 rounded-lg bg-canvas p-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
       <select
-        className={controlClass}
+        aria-label="Note or spot"
+        className={`${controlClass} self-start`}
         value={block.kind}
         onChange={(event) => {
           if (event.target.value === "note") onChange({ kind: "note", body: block.body });
@@ -300,6 +291,7 @@ function BlockRow({
       <div className="grid gap-2">
         {block.kind === "spot" ? (
           <select
+            aria-label="Spot"
             className={controlClass}
             value={block.spotId}
             onChange={(event) => onChange({ ...block, spotId: event.target.value })}
@@ -312,22 +304,23 @@ function BlockRow({
           </select>
         ) : null}
         <textarea
+          aria-label={block.kind === "note" ? "Note" : "What to do there"}
           className={`${controlClass} min-h-16`}
           value={block.body}
           onChange={(event) => onChange({ ...block, body: event.target.value })}
           required
         />
       </div>
-      <div className="flex gap-2 md:flex-col">
-        <QuietButton type="button" onClick={() => onMove(-1)}>
-          Up
-        </QuietButton>
-        <QuietButton type="button" onClick={() => onMove(1)}>
-          Down
-        </QuietButton>
-        <QuietButton type="button" onClick={onRemove}>
-          Remove
-        </QuietButton>
+      <div className="flex gap-1">
+        <BareButton type="button" aria-label="Move up" onClick={() => onMove(-1)}>
+          <Icon name="up" />
+        </BareButton>
+        <BareButton type="button" aria-label="Move down" onClick={() => onMove(1)}>
+          <Icon name="down" />
+        </BareButton>
+        <BareButton type="button" aria-label="Remove" onClick={onRemove}>
+          <Icon name="trash" />
+        </BareButton>
       </div>
     </div>
   );

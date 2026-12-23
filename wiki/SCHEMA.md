@@ -4,7 +4,7 @@ Pattern source: [Karpathy LLM Wiki](https://gist.github.com/karpathy/442a6bf5559
 
 ## Repo scope
 
-**travelhues-admin** — Next.js admin desk on port 3002; edits stories/settings via `travelhues-api` admin routes (`ADMIN_TOKEN`, `NEXT_PUBLIC_API_URL`).
+**travelhues-admin** — Next.js admin desk on port 3002; edits stories/settings via `travelhues-api` admin routes (`POST /admin/login`, `NEXT_PUBLIC_API_URL`).
 
 Sibling wikis: `travelhues-app` (main product), `travelhues-api` (backend). See [ecosystem.md](ecosystem.md).
 

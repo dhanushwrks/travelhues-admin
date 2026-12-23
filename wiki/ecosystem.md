@@ -15,7 +15,7 @@ Typical checkout layout: sibling folders under the same parent directory.
 
 - This desk talks to **travelhues-api** admin routes only.
 - Configure `NEXT_PUBLIC_API_URL` in `.env.local` when API is not on port 4000.
-- Sign in with the API `ADMIN_TOKEN`.
+- Sign in with the email and password set on the API (`POST /admin/login`); the pass lasts 12 hours or until the tab closes.
 
 ## Wiki workflow
 

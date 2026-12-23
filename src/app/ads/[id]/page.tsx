@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { QuietButton } from "@/components/fields";
+import { Notice } from "@/components/fields";
+import { ConfirmButton, Loading, PageHead } from "@/components/page-parts";
 import { HueAdForm } from "@/components/hue-ad-form";
 import { adminApi } from "@/lib/api";
 import type { HueAd } from "@/lib/types";
@@ -37,21 +37,16 @@ export default function EditHueAdPage() {
     router.push("/ads");
   }
 
-  if (error) return <p className="text-sm text-red">{error}</p>;
-  if (!ad) return <p className="text-sm">Loading ad</p>;
-
   return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-medium tracking-tight">Edit ad</h1>
-        <QuietButton type="button" onClick={() => void archive()}>
-          Archive
-        </QuietButton>
-      </div>
-      <HueAdForm initial={ad} onSave={save} />
-      <Link href="/ads" className="text-sm underline">
-        Back to ads
-      </Link>
+    <div className="grid gap-5">
+      <PageHead
+        back={{ href: "/ads", label: "Hues ads" }}
+        title="Edit ad"
+        actions={ad ? <ConfirmButton label="Archive" title="Archive this ad?" effect="Travellers stop seeing it. It stays under Archived, and you can publish it again." onConfirm={archive} /> : null}
+      />
+      <Notice error={error} saved="" />
+      {!ad && !error ? <Loading rows={4} /> : null}
+      {ad ? <HueAdForm initial={ad} onSave={save} /> : null}
     </div>
   );
 }
