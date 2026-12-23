@@ -355,6 +355,19 @@ export type ContentRow = {
 
 export type DeskContent = Record<ContentKind, ContentRow[]>;
 
+/** A creator's trip that can show on app.travelhues.in. */
+export type WebsiteTrip = {
+  id: string;
+  title: string;
+  by: string;
+  note: string;
+  /** Made in the app, or part of a story. */
+  from: "app" | "story";
+  on: boolean;
+  /** Why it cannot show. Empty when it can. */
+  problem: string;
+};
+
 export type TripCost = {
   country: string;
   days: number;

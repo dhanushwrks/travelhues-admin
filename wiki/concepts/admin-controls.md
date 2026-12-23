@@ -7,6 +7,7 @@ What each page sets. The API side is in the travelhues-api wiki, `concepts/admin
 | Overview `/` | See trips planned, people, AI use, and what needs them | `/admin/desk` |
 | Accounts `/people` | Find by part of a name or the whole email, open personal details with a reason, suspend with a reason, restore, set a creator's follower band | `/admin/desk/people`, `.../unmask`, `/admin/creators/:id/follower-band` |
 | Creator content `/creator-content` | Feature trips; take down or put back trips, group trips and promo items | `/admin/desk/content` |
+| Website trips `/website-trips` | Pick which creators' trips show on app.travelhues.in | `/admin/website-trips` |
 | Home videos `/trip-videos` | Promote or hide creators' videos | `/admin/trip-videos` |
 | Monthly best places `/month-guides` | Read the guides the server writes each week with their sources, put one live, hide one, run it now | `/admin/month-guides` |
 | Costs and visas `/travel-info` | Change trip costs; see which visa rules to check (rules are changed in code) | `/admin/desk/costs`, `/admin/desk/entry-rules` |
