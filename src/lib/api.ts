@@ -23,6 +23,7 @@ import type {
   Itinerary,
   Listing,
   ListingAnalytics,
+  MonthGuides,
   PartnerCommission,
   PartnerOverview,
   Settings,
@@ -197,6 +198,13 @@ export const adminApi = {
     api<TripVideo[]>(`/admin/trip-videos/${id}`, {
       method: "PATCH",
       body: JSON.stringify(body),
+    }),
+  monthGuides: () => api<MonthGuides>("/admin/month-guides"),
+  runMonthGuides: () => api<MonthGuides>("/admin/month-guides/run", { method: "POST" }),
+  setMonthGuide: (id: string, status: "live" | "hidden") =>
+    api<MonthGuides>(`/admin/month-guides/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
     }),
   invites: () => api<CreatorInvite[]>("/admin/invites"),
   createInvite: (body: { expiresInDays: number; waitlistId?: string }) =>

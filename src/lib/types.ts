@@ -421,3 +421,42 @@ export type TripVideo = {
   trip: { id: string; title: string } | null;
   createdAt: string;
 };
+
+export type GuideLine = { title: string; text: string; when?: string; mode?: string; source: { label: string; url: string } };
+
+export type MonthGuide = {
+  id: string;
+  place: string;
+  country: string;
+  reason: string;
+  summary: string;
+  position: number;
+  /** `writing`: chosen, not written yet. `review`: too thin to show unasked. */
+  status: "writing" | "live" | "review" | "hidden";
+  writtenAt: string | null;
+  data: {
+    why: GuideLine[];
+    know: GuideLine[];
+    ease: { level: string; text: string; source: GuideLine["source"] } | null;
+    arriving: GuideLine[];
+    around: GuideLine[];
+    festivals: GuideLine[];
+    food: GuideLine[];
+    scams: GuideLine[];
+    safety: GuideLine[];
+    points: { name: string }[];
+    trending: { name: string; growth: number }[];
+  } | null;
+};
+
+export type MonthGuides = {
+  /** The server setting that lets it run every week. */
+  on: boolean;
+  running: boolean;
+  /** Why the last run stopped, or empty. */
+  problem: string;
+  month: string;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  guides: MonthGuide[];
+};

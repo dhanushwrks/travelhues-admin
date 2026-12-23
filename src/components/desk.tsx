@@ -28,6 +28,7 @@ const groups: { label: string; items: Item[] }[] = [
     items: [
       { href: "/creator-content", label: "Creator content", icon: "route" },
       { href: "/trip-videos", label: "Home videos", icon: "video" },
+      { href: "/month-guides", label: "Monthly best places", icon: "star" },
       { href: "/stories", label: "Stories", icon: "book" },
       { href: "/categories", label: "Categories", icon: "tag" },
       { href: "/countries", label: "Countries", icon: "globe" },
