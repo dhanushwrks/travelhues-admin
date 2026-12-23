@@ -39,3 +39,7 @@ The sign-in screen asks for an email and password and calls `POST /admin/login`.
 ## [2026-12-23] feature | Personal data is hidden
 
 Accounts and the waitlist show personal data partly hidden. "Show details" asks for a reason and shows it for a minute. Needs the API with `/admin/desk/people/:id/unmask`, so deploy the API first. See [concepts/admin-controls.md](concepts/admin-controls.md).
+
+## [2026-12-23] feature | Monthly best places
+
+New page `/month-guides`: the guides the API writes every week for the best places of the coming month. Complete ones go live by themselves; thin ones wait here until someone reads them. Needs the API with `/admin/month-guides`, so deploy the API first. See the travelhues-api wiki, `concepts/month-guides.md`.
