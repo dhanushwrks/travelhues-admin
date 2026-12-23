@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BareButton, Notice, PrimaryButton, QuietButton } from "@/components/fields";
 import { Icon } from "@/components/icon";
 import { Avatar, Badge, Card, ConfirmButton, Empty, Loading, PageHead, Tabs } from "@/components/page-parts";
+import { PersonalDetails } from "@/components/personal-details";
 import { adminApi, apiBase } from "@/lib/api";
 import { plainLink } from "@/lib/format";
 import type { CreatorInvite, WaitlistRequest } from "@/lib/types";
@@ -108,8 +109,20 @@ export default function WaitlistPage() {
                   <div className="grid min-w-0">
                     <h2 className="text-[15px] font-semibold">{request.name}</h2>
                     <p className="text-[13px] text-muted">
-                      @{request.handle}, {countryNames.get(request.country) ?? request.country}, born {formatDate(request.dateOfBirth)}
+                      @{request.handle}, {countryNames.get(request.country) ?? request.country}
                     </p>
+                  </div>
+                  <div className="ml-auto">
+                    <PersonalDetails
+                      who={`@${request.handle}`}
+                      load={async (reason) => {
+                        const person = await adminApi.requestDetails(request.id, reason);
+                        return [
+                          { label: "Name", value: person.name },
+                          { label: "Date of birth", value: formatDate(person.dateOfBirth) },
+                        ];
+                      }}
+                    />
                   </div>
                 </div>
                 <p className="max-w-2xl">{request.bio}</p>
@@ -132,10 +145,10 @@ export default function WaitlistPage() {
                 ) : null}
                 {request.status === "pending" ? (
                   <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-                    <PrimaryButton type="button" onClick={() => void run(() => adminApi.setWaitlistStatus(request.id, "accepted").then(() => undefined), `Accepted ${request.name}. Now send an invite`)}>
+                    <PrimaryButton type="button" onClick={() => void run(() => adminApi.setWaitlistStatus(request.id, "accepted").then(() => undefined), `Accepted @${request.handle}. Now send an invite`)}>
                       Accept
                     </PrimaryButton>
-                    <QuietButton type="button" onClick={() => void run(() => adminApi.setWaitlistStatus(request.id, "declined").then(() => undefined), `Declined ${request.name}`)}>
+                    <QuietButton type="button" onClick={() => void run(() => adminApi.setWaitlistStatus(request.id, "declined").then(() => undefined), `Declined @${request.handle}`)}>
                       Decline
                     </QuietButton>
                   </div>

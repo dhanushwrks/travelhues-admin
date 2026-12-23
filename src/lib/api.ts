@@ -6,6 +6,7 @@ import type {
   DeskContent,
   DeskOverview,
   DeskPerson,
+  PersonDetails,
   EntryRuleCheck,
   HistoryLine,
   PayoutDesk,
@@ -112,6 +113,9 @@ export const adminApi = {
   people: (q: string, show: string) =>
     api<{ total: number; people: DeskPerson[] }>(`/admin/desk/people?${new URLSearchParams({ q, show })}`),
   suspend: (id: string, reason: string) => api<void>(`/admin/desk/people/${id}/suspend`, send("POST", { reason })),
+  personalDetails: (id: string, reason: string) => api<PersonDetails>(`/admin/desk/people/${id}/unmask`, send("POST", { reason })),
+  requestDetails: (id: string, reason: string) =>
+    api<Pick<WaitlistRequest, "name" | "dateOfBirth">>(`/admin/desk/waitlist/${id}/unmask`, send("POST", { reason })),
   restore: (id: string) => api<void>(`/admin/desk/people/${id}/restore`, send("POST")),
   setFollowerBand: (id: string, followerBand: string) =>
     api<void>(`/admin/creators/${id}/follower-band`, send("PUT", { followerBand })),
