@@ -33,6 +33,7 @@ import type {
   StoryDraft,
   TripVideo,
   WaitlistRequest,
+  WebsiteTrip,
 } from "@/lib/types";
 
 export const tokenKey = "travelhues-admin-token";
@@ -125,6 +126,8 @@ export const adminApi = {
     api<DeskContent>(`/admin/desk/content/${kind}/${id}/take-down`, send("POST", { reason })),
   putBack: (kind: ContentKind, id: string) => api<DeskContent>(`/admin/desk/content/${kind}/${id}/put-back`, send("POST")),
   feature: (id: string, on: boolean) => api<DeskContent>(`/admin/desk/content/trips/${id}/feature`, send("POST", { on })),
+  websiteTrips: () => api<WebsiteTrip[]>("/admin/website-trips"),
+  setWebsiteTrip: (id: string, on: boolean) => api<WebsiteTrip[]>("/admin/website-trips", send("POST", { id, on })),
   tripCosts: () => api<TripCost[]>("/admin/desk/costs"),
   saveTripCost: (country: string, perDay: number[] | null) =>
     api<TripCost[]>(`/admin/desk/costs/${encodeURIComponent(country)}`, send("PUT", { perDay })),

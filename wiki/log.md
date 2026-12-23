@@ -43,3 +43,7 @@ Accounts and the waitlist show personal data partly hidden. "Show details" asks 
 ## [2026-12-23] feature | Monthly best places
 
 New page `/month-guides`: the guides the API writes every week for the best places of the coming month. Complete ones go live by themselves; thin ones wait here until someone reads them. Needs the API with `/admin/month-guides`, so deploy the API first. See the travelhues-api wiki, `concepts/month-guides.md`.
+
+## [2026-12-23] feature | Website trips
+
+New page `/website-trips`: pick which creators' trips show on app.travelhues.in. Needs the API with `/admin/website-trips`, so deploy the API first.
