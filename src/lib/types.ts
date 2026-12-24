@@ -160,6 +160,14 @@ export type Application = {
 };
 
 /** What an admin can fill in for a creator with their invite. */
+/** What inviting creators needs. `missing` holds the names of server settings, never values. */
+export type CreatorSetup = {
+  siteUrl: string;
+  email: { missing: string[]; from: string };
+  instagram: { missing: string[]; returnUrl: string; wrongReturnUrl: boolean };
+  youtube: { missing: string[] };
+};
+
 export type InviteInput = { expiresInDays: number; email?: string; name?: string; country?: string; instagram?: string; youtube?: string };
 
 export type CreatorInvite = {
@@ -350,6 +358,8 @@ export type DeskOverview = {
   waiting: number;
   /** Missing from a server without callback requests. */
   calls?: number;
+  /** Whether the server can send email. Missing from an older server. */
+  emailOn?: boolean;
   /** New creators to approve. Missing from a server without approvals. */
   applications?: number;
   topPlaces: { name: string; count: number }[];

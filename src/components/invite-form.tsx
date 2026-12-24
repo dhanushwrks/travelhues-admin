@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Field, PrimaryButton, QuietButton, controlClass } from "@/components/fields";
@@ -15,7 +16,7 @@ const nothing = { name: "", country: "", instagram: "", youtube: "" };
  * Emails a creator their invite, or makes only a link to copy. `onCreate` answers true when it worked.
  * `known`: they asked to join, so we have their name and links already.
  */
-export function InviteForm({ known = false, countries = [], onCreate }: { known?: boolean; countries?: [code: string, name: string][]; onCreate: (input: InviteInput) => Promise<boolean> }) {
+export function InviteForm({ known = false, countries = [], emailOn = true, onCreate }: { known?: boolean; /** Off: only links can be made. */ emailOn?: boolean; countries?: [code: string, name: string][]; onCreate: (input: InviteInput) => Promise<boolean> }) {
   const [email, setEmail] = useState("");
   const [person, setPerson] = useState(nothing);
   const set = (change: Partial<typeof nothing>) => setPerson((row) => ({ ...row, ...change }));
@@ -37,16 +38,25 @@ export function InviteForm({ known = false, countries = [], onCreate }: { known?
       className="grid gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        void create({ expiresInDays: Number(days), email: email.trim(), ...person });
+        void create({ expiresInDays: Number(days), ...(emailOn ? { email: email.trim() } : {}), ...person });
       }}
     >
       <div className={known ? "grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px]" : "grid gap-3"}>
-        <Field label="Creator's email">
-          <input className={controlClass} type="email" value={email} maxLength={200} required autoComplete="off" onChange={(event) => setEmail(event.target.value)} />
-        </Field>
+        {emailOn ? (
+          <Field label="Creator's email">
+            <input className={controlClass} type="email" value={email} maxLength={200} required autoComplete="off" onChange={(event) => setEmail(event.target.value)} />
+          </Field>
+        ) : (
+          <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn">
+            Email is off, so make a link and send it yourself.{" "}
+            <Link href="/creator-setup" className="font-medium underline">
+              Turn on email
+            </Link>
+          </p>
+        )}
         {known ? null : (
           <>
-            <Field label="Name" hint="The email starts with their first name.">
+            <Field label="Name" hint={emailOn ? "The email starts with their first name." : undefined}>
               <input className={controlClass} value={person.name} maxLength={80} autoComplete="off" onChange={(event) => set({ name: event.target.value })} />
             </Field>
             <Field label="Country">
@@ -79,12 +89,14 @@ export function InviteForm({ known = false, countries = [], onCreate }: { known?
       </div>
       <div className="flex flex-wrap gap-2">
         <PrimaryButton type="submit" disabled={pending}>
-          {pending ? "Sending" : "Send invite"}
+          {emailOn ? (pending ? "Sending" : "Send invite") : "Make and copy a link"}
         </PrimaryButton>
-        <QuietButton type="button" disabled={pending} onClick={() => void create({ expiresInDays: Number(days), ...person })}>
-          <Icon name="copy" />
-          Only copy a link
-        </QuietButton>
+        {emailOn ? (
+          <QuietButton type="button" disabled={pending} onClick={() => void create({ expiresInDays: Number(days), ...person })}>
+            <Icon name="copy" />
+            Only copy a link
+          </QuietButton>
+        ) : null}
         <QuietButton type="button" onClick={() => setPreview(true)}>
           Preview email
         </QuietButton>

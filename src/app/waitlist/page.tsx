@@ -37,6 +37,7 @@ export default function WaitlistPage() {
   const [invites, setInvites] = useState<CreatorInvite[] | null>(null);
   const [view, setView] = useState<(typeof views)[number]["id"]>("pending");
   const [countryNames, setCountryNames] = useState<Map<string, string>>(new Map());
+  const [emailOn, setEmailOn] = useState(true);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
 
@@ -57,6 +58,13 @@ export default function WaitlistPage() {
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load the waitlist");
       });
+    // A server without this page can still try to send.
+    adminApi
+      .creatorSetup()
+      .then((setup) => {
+        if (active) setEmailOn(setup.email.missing.length === 0);
+      })
+      .catch(() => undefined);
     fetch(`${apiBase}/countries`)
       .then((response) => (response.ok ? response.json() : []))
       .then((countries: { code: string; name: string }[]) => {
@@ -190,16 +198,16 @@ export default function WaitlistPage() {
                 ) : null}
                 {request.status === "accepted" ? (
                   <div className="border-t border-line pt-4">
-                    <InviteForm known onCreate={(input) => createInvite(input, request.id)} />
+                    <InviteForm known emailOn={emailOn} onCreate={(input) => createInvite(input, request.id)} />
                   </div>
                 ) : null}
               </article>
             </Card>
           ))}
         </div>
-        <Card title="Invite a creator" description="We email them their link, a look at their page and early access. No request needed." flush>
+        <Card title="Invite a creator" description={emailOn ? "We email them their link, a look at their page and early access. No request needed." : "They set up their page from the link. No request needed."} flush>
           <div className="px-5 pb-4">
-            <InviteForm countries={[...countryNames]} onCreate={(input) => createInvite(input)} />
+            <InviteForm emailOn={emailOn} countries={[...countryNames]} onCreate={(input) => createInvite(input)} />
           </div>
           {invites?.length === 0 ? <p className="border-t border-line px-5 py-4 text-[13px] text-muted">No invites yet.</p> : null}
           <ul className="divide-y divide-line border-t border-line empty:hidden">
@@ -213,7 +221,7 @@ export default function WaitlistPage() {
                     {invite.mail ? <MailLine mail={invite.mail} /> : null}
                   </span>
                   <span className="flex flex-wrap gap-1">
-                    {state === "Open" && invite.mail !== undefined ? <SendAgain to={invite.mail?.to ?? ""} onSend={(email) => sendInvite(invite.token, email)} /> : null}
+                    {state === "Open" && emailOn && invite.mail !== undefined ? <SendAgain to={invite.mail?.to ?? ""} onSend={(email) => sendInvite(invite.token, email)} /> : null}
                     {state === "Open" ? (
                       <BareButton type="button" onClick={() => void copyInvite(invite.url).then(() => setSaved("Invite link copied"))}>
                         <Icon name="copy" />

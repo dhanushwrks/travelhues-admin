@@ -59,3 +59,7 @@ New `/approvals`: creators who joined from an invite, with their follower counts
 ## [2026-12-24] change | API address
 
 `src/lib/api.ts` uses `https://api.travelhues.in`.
+
+## [2026-12-24] feature | Creator setup
+
+New `/creator-setup`: whether email, Instagram and YouTube are switched on, the steps and setting names for what is missing, a test email, and how approval works. Keys are typed on the server only; the page never takes or shows them. With email off, the invite form makes links only, and the overview says so.
