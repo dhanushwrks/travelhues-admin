@@ -47,3 +47,11 @@ New page `/month-guides`: the guides the API writes every week for the best plac
 ## [2026-12-23] feature | Website trips
 
 New page `/website-trips`: pick which creators' trips show on app.travelhues.in. Needs the API with `/admin/website-trips`, so deploy the API first.
+
+## [2026-12-24] feature | Invite emails and callbacks
+
+The waitlist page emails an invite (or only copies a link), previews the email, and shows whether it went out. New page `/callbacks`. Needs the API with `/admin/callback-requests`, so deploy the API first.
+
+## [2026-12-24] feature | Approvals
+
+New `/approvals`: creators who joined from an invite, with their follower counts and links, to approve or decline with a reason. "Theirs" means they signed in to that account; "Typed in" means anyone could have written it. The invite form also takes country, Instagram and YouTube, which fill in the join page.
