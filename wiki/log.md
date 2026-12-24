@@ -47,3 +47,7 @@ New page `/month-guides`: the guides the API writes every week for the best plac
 ## [2026-12-23] feature | Website trips
 
 New page `/website-trips`: pick which creators' trips show on app.travelhues.in. Needs the API with `/admin/website-trips`, so deploy the API first.
+
+## [2026-12-24] change | API address
+
+`src/lib/api.ts` uses `https://api.travelhues.in`.
