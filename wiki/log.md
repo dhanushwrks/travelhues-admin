@@ -55,3 +55,7 @@ The waitlist page emails an invite (or only copies a link), previews the email, 
 ## [2026-12-24] feature | Approvals
 
 New `/approvals`: creators who joined from an invite, with their follower counts and links, to approve or decline with a reason. "Theirs" means they signed in to that account; "Typed in" means anyone could have written it. The invite form also takes country, Instagram and YouTube, which fill in the join page.
+
+## [2026-12-24] change | API address
+
+`src/lib/api.ts` uses `https://api.travelhues.in`.
