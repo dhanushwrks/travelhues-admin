@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 
 import { BareButton, Notice, PrimaryButton, QuietButton } from "@/components/fields";
 import { Icon } from "@/components/icon";
+import { InviteForm, SendAgain } from "@/components/invite-form";
 import { Avatar, Badge, Card, ConfirmButton, Empty, Loading, PageHead, Tabs } from "@/components/page-parts";
 import { PersonalDetails } from "@/components/personal-details";
 import { adminApi, apiBase } from "@/lib/api";
-import { plainLink } from "@/lib/format";
-import type { CreatorInvite, WaitlistRequest } from "@/lib/types";
+import { ago, plainLink, problem } from "@/lib/format";
+import type { CreatorInvite, InviteInput, InviteMail, WaitlistRequest } from "@/lib/types";
 
 const views = [
   { id: "pending", label: "Waiting" },
@@ -35,7 +36,6 @@ export default function WaitlistPage() {
   const [requests, setRequests] = useState<WaitlistRequest[] | null>(null);
   const [invites, setInvites] = useState<CreatorInvite[] | null>(null);
   const [view, setView] = useState<(typeof views)[number]["id"]>("pending");
-  const [days, setDays] = useState("7");
   const [countryNames, setCountryNames] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -80,11 +80,46 @@ export default function WaitlistPage() {
     }
   }
 
+  /** The invite works whatever happens to the email, so what went wrong is said next to the link. */
+  async function createInvite(input: InviteInput, waitlistId?: string) {
+    setError("");
+    setSaved("");
+    try {
+      const invite = await adminApi.createInvite({ ...input, waitlistId });
+      await reload();
+      if (input.email && invite.mail?.state === "sent") setSaved(`Invite sent to ${invite.mail.to}`);
+      else {
+        await copyInvite(invite.url);
+        if (input.email) setError(`The link is made and copied, but the email did not go out. ${invite.mail?.problem ?? "The server cannot send email yet"}.`);
+        else setSaved("Invite link copied");
+      }
+      return true;
+    } catch (caught) {
+      setError(problem(caught, "Could not make the invite"));
+      return false;
+    }
+  }
+
+  async function sendInvite(token: string, email: string) {
+    setError("");
+    setSaved("");
+    try {
+      const mail = await adminApi.sendInvite(token, email);
+      await reload();
+      if (mail.state === "sent") setSaved(`Invite sent to ${mail.to}`);
+      else setError(`The email did not go out. ${mail.problem}.`);
+      return true;
+    } catch (caught) {
+      setError(problem(caught, "Could not send the email"));
+      return false;
+    }
+  }
+
   const visible = requests?.filter((request) => request.status === view) ?? [];
 
   return (
     <div className="grid gap-5">
-      <PageHead title="Waitlist">Read a request, accept it, then send an invite link. The link is how a creator opens an account, and it expires.</PageHead>
+      <PageHead title="Waitlist">Read a request, accept it, then send an invite. Its link is how a creator opens an account, and it expires.</PageHead>
       <Notice error={error} saved={saved} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-4">
@@ -155,36 +190,18 @@ export default function WaitlistPage() {
                 ) : null}
                 {request.status === "accepted" ? (
                   <div className="border-t border-line pt-4">
-                    <InviteButton
-                      days={days}
-                      onDays={setDays}
-                      onCreate={() =>
-                        void run(async () => {
-                          const invite = await adminApi.createInvite({ expiresInDays: Number(days), waitlistId: request.id });
-                          await copyInvite(invite.url);
-                        }, "Invite link copied")
-                      }
-                    />
+                    <InviteForm known onCreate={(input) => createInvite(input, request.id)} />
                   </div>
                 ) : null}
               </article>
             </Card>
           ))}
         </div>
-        <Card title="Invite links" description="You can also send a link without a request." flush>
+        <Card title="Invite a creator" description="We email them their link, a look at their page and early access. No request needed." flush>
           <div className="px-5 pb-4">
-            <InviteButton
-              days={days}
-              onDays={setDays}
-              onCreate={() =>
-                void run(async () => {
-                  const invite = await adminApi.createInvite({ expiresInDays: Number(days) });
-                  await copyInvite(invite.url);
-                }, "Invite link copied")
-              }
-            />
+            <InviteForm countries={[...countryNames]} onCreate={(input) => createInvite(input)} />
           </div>
-          {invites?.length === 0 ? <p className="border-t border-line px-5 py-4 text-[13px] text-muted">No links yet.</p> : null}
+          {invites?.length === 0 ? <p className="border-t border-line px-5 py-4 text-[13px] text-muted">No invites yet.</p> : null}
           <ul className="divide-y divide-line border-t border-line empty:hidden">
             {invites?.map((invite) => {
               const state = inviteState(invite);
@@ -193,8 +210,10 @@ export default function WaitlistPage() {
                   <span className="grid gap-0.5">
                     <Badge tone={state === "Open" ? "good" : "plain"}>{state}</Badge>
                     <span className="text-xs text-muted">Until {formatDate(invite.expiresAt.slice(0, 10))}</span>
+                    {invite.mail ? <MailLine mail={invite.mail} /> : null}
                   </span>
-                  <span className="flex gap-1">
+                  <span className="flex flex-wrap gap-1">
+                    {state === "Open" && invite.mail !== undefined ? <SendAgain to={invite.mail?.to ?? ""} onSend={(email) => sendInvite(invite.token, email)} /> : null}
                     {state === "Open" ? (
                       <BareButton type="button" onClick={() => void copyInvite(invite.url).then(() => setSaved("Invite link copied"))}>
                         <Icon name="copy" />
@@ -215,22 +234,9 @@ export default function WaitlistPage() {
   );
 }
 
-function InviteButton({ days, onDays, onCreate }: { days: string; onDays: (days: string) => void; onCreate: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <select aria-label="The link works for" className="min-h-10 rounded-lg border border-line bg-paper px-3 text-[13px]" value={days} onChange={(event) => onDays(event.target.value)}>
-        {["3", "7", "14", "30"].map((value) => (
-          <option key={value} value={value}>
-            {value} days
-          </option>
-        ))}
-      </select>
-      <PrimaryButton type="button" onClick={onCreate}>
-        <Icon name="copy" />
-        Create and copy link
-      </PrimaryButton>
-    </div>
-  );
+function MailLine({ mail }: { mail: InviteMail }) {
+  if (mail.state === "sent") return <span className="text-xs text-muted">{`Sent to ${mail.to}, ${ago(mail.sentAt ?? "").toLowerCase()}`}</span>;
+  return <span className="text-xs text-danger">{`Not sent to ${mail.to}. ${mail.problem}`}</span>;
 }
 
 async function copyInvite(url: string | undefined) {

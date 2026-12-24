@@ -20,6 +20,8 @@ const groups: { label: string; items: Item[] }[] = [
     items: [
       { href: "/people", label: "Accounts", icon: "people" },
       { href: "/waitlist", label: "Waitlist", icon: "inbox", count: (row) => row.waiting },
+      { href: "/approvals", label: "Approvals", icon: "check", count: (row) => row.applications ?? 0 },
+      { href: "/callbacks", label: "Callbacks", icon: "clock", count: (row) => row.calls ?? 0 },
       { href: "/referrals", label: "Referrals", icon: "heart" },
     ],
   },

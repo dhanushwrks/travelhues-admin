@@ -109,6 +109,8 @@ function NeedsYou({ overview }: { overview: DeskOverview }) {
   const lines: { href: string; icon: IconName; title: string; note: string }[] = [
     ...(overview.ai.paused ? [{ href: "/ai", icon: "spark" as const, title: "AI is paused", note: "Turn it back on when you are ready" }] : []),
     ...(overview.waiting > 0 ? [{ href: "/waitlist", icon: "inbox" as const, title: `${count(overview.waiting, "creator")} waiting to join`, note: "Read and accept their requests" }] : []),
+    ...(overview.applications ? [{ href: "/approvals", icon: "check" as const, title: `${count(overview.applications, "creator")} to approve`, note: "Nobody sees their page until you do" }] : []),
+    ...(overview.calls ? [{ href: "/callbacks", icon: "clock" as const, title: `${count(overview.calls, "person", "people")} waiting for a call`, note: "Call them at the time they chose" }] : []),
     ...(overview.owed > 0 ? [{ href: "/money", icon: "wallet" as const, title: `${rupees(overview.owed)} owed to creators`, note: "For finished orders" }] : []),
     ...(due.length > 0 ? [{ href: "/travel-info", icon: "passport" as const, title: `${count(due.length, "country", "countries")} without fresh visa rules`, note: due.slice(0, 4).join(", ") + (due.length > 4 ? ` and ${due.length - 4} more` : "") }] : []),
   ];

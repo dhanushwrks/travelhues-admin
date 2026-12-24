@@ -1,5 +1,6 @@
 import type {
   AiDesk,
+  Application,
   AiLimits,
   CommerceSettings,
   ContentKind,
@@ -14,7 +15,10 @@ import type {
   TripCost,
   CommissionImportResult,
   CommissionRow,
+  CallbackRequest,
   CreatorInvite,
+  InviteInput,
+  InviteMail,
   CreatorReferral,
   FlightDeal,
   FlightDealImportResult,
@@ -121,6 +125,9 @@ export const adminApi = {
   restore: (id: string) => api<void>(`/admin/desk/people/${id}/restore`, send("POST")),
   setFollowerBand: (id: string, followerBand: string) =>
     api<void>(`/admin/creators/${id}/follower-band`, send("PUT", { followerBand })),
+  applications: () => api<Application[]>("/admin/desk/applications"),
+  approve: (id: string) => api<{ applications: Application[]; emailed: boolean }>(`/admin/desk/applications/${id}/approve`, send("POST")),
+  decline: (id: string, reason: string) => api<{ applications: Application[]; emailed: boolean }>(`/admin/desk/applications/${id}/decline`, send("POST", { reason })),
   content: () => api<DeskContent>("/admin/desk/content"),
   takeDown: (kind: ContentKind, id: string, reason: string) =>
     api<DeskContent>(`/admin/desk/content/${kind}/${id}/take-down`, send("POST", { reason })),
@@ -210,11 +217,17 @@ export const adminApi = {
       body: JSON.stringify({ status }),
     }),
   invites: () => api<CreatorInvite[]>("/admin/invites"),
-  createInvite: (body: { expiresInDays: number; waitlistId?: string }) =>
+  createInvite: (body: InviteInput & { waitlistId?: string }) =>
     api<CreatorInvite>("/admin/invites", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  sendInvite: (token: string, email: string) => api<InviteMail>(`/admin/invites/${token}/send`, send("POST", { email })),
+  previewInvite: (name: string) => api<{ subject: string; html: string }>(`/admin/invite-mail/preview?${new URLSearchParams({ name })}`),
+  callbacks: () => api<CallbackRequest[]>("/admin/callback-requests"),
+  setCallbackStatus: (id: string, status: CallbackRequest["status"]) => api<CallbackRequest[]>(`/admin/callback-requests/${id}/status`, send("POST", { status })),
+  callbackDetails: (id: string, reason: string) =>
+    api<{ name: string; phone: string; email: string; note: string }>(`/admin/callback-requests/${id}/unmask`, send("POST", { reason })),
   revokeInvite: (token: string) =>
     api<void>(`/admin/invites/${token}`, { method: "DELETE" }),
   spotCatalog: () => api<SpotCatalogItem[]>("/admin/spot-catalog"),

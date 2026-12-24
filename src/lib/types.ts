@@ -118,6 +118,50 @@ export type CreatorReferral = {
   createdAt: string;
 };
 
+/** The address is partly hidden. */
+export type InviteMail = { to: string; state: "sent" | "failed" | "off"; problem: string; sends: number; sentAt: string | null };
+
+/** Name, phone and email are partly hidden. */
+export type CallbackRequest = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  day: string;
+  slot: "morning" | "afternoon" | "evening";
+  timeZone: string;
+  hasNote: boolean;
+  invited: boolean;
+  status: "new" | "called" | "closed";
+  createdAt: string;
+};
+
+/** What we know of a creator's account elsewhere. `connected`: they signed in there, so it is theirs. */
+export type Channel = { platform: "instagram" | "youtube"; handle: string; name: string; followers: number | null; posts: number | null; likes: number | null; connected: boolean };
+
+/** Someone who set up a creator page from an invite. Hidden from travellers until approved. */
+export type Application = {
+  id: string;
+  status: "pending" | "approved" | "declined";
+  at: string;
+  decidedAt: string | null;
+  reason: string;
+  emailChecked: boolean;
+  offers: string[];
+  channels: Channel[];
+  username: string;
+  name: string;
+  country: string;
+  bio: string;
+  socials: { platform: string; url: string }[];
+  email: string;
+  /** Live ones, hidden until approved. */
+  trips: number;
+};
+
+/** What an admin can fill in for a creator with their invite. */
+export type InviteInput = { expiresInDays: number; email?: string; name?: string; country?: string; instagram?: string; youtube?: string };
+
 export type CreatorInvite = {
   token: string;
   createdAt: string;
@@ -125,6 +169,8 @@ export type CreatorInvite = {
   usedAt: string | null;
   waitlistId: string | null;
   url?: string;
+  /** Missing from a server without invite emails; null when it was only a link. */
+  mail?: InviteMail | null;
 };
 
 export type StoryDraft = {
@@ -302,6 +348,10 @@ export type DeskOverview = {
   suspended: number;
   plans: { total: number; week: number; month: number; shared: number; daily: { day: string; count: number }[] };
   waiting: number;
+  /** Missing from a server without callback requests. */
+  calls?: number;
+  /** New creators to approve. Missing from a server without approvals. */
+  applications?: number;
   topPlaces: { name: string; count: number }[];
   creatorTrips: number;
   takenDown: number;
