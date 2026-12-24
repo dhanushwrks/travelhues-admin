@@ -17,6 +17,7 @@ import type {
   CommissionRow,
   CallbackRequest,
   CreatorInvite,
+  CreatorSetup,
   InviteInput,
   InviteMail,
   CreatorReferral,
@@ -224,6 +225,8 @@ export const adminApi = {
     }),
   sendInvite: (token: string, email: string) => api<InviteMail>(`/admin/invites/${token}/send`, send("POST", { email })),
   previewInvite: (name: string) => api<{ subject: string; html: string }>(`/admin/invite-mail/preview?${new URLSearchParams({ name })}`),
+  creatorSetup: () => api<CreatorSetup>("/admin/creator-setup"),
+  sendTestEmail: (email: string) => api<{ sent: boolean }>("/admin/creator-setup/test-email", send("POST", { email })),
   callbacks: () => api<CallbackRequest[]>("/admin/callback-requests"),
   setCallbackStatus: (id: string, status: CallbackRequest["status"]) => api<CallbackRequest[]>(`/admin/callback-requests/${id}/status`, send("POST", { status })),
   callbackDetails: (id: string, reason: string) =>

@@ -23,6 +23,7 @@ const groups: { label: string; items: Item[] }[] = [
       { href: "/approvals", label: "Approvals", icon: "check", count: (row) => row.applications ?? 0 },
       { href: "/callbacks", label: "Callbacks", icon: "clock", count: (row) => row.calls ?? 0 },
       { href: "/referrals", label: "Referrals", icon: "heart" },
+      { href: "/creator-setup", label: "Creator setup", icon: "settings", count: (row) => (row.emailOn === false ? 1 : 0) },
     ],
   },
   {
