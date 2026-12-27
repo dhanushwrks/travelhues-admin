@@ -5,7 +5,7 @@
 | Page | Summary |
 |------|---------|
 | [overview.md](overview.md) | Admin desk runbook |
-| [ecosystem.md](ecosystem.md) | Three-repo integration |
+| [ecosystem.md](ecosystem.md) | How the five repos connect |
 | [SCHEMA.md](SCHEMA.md) | Wiki conventions |
 
 ## Concepts

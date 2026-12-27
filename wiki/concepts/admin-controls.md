@@ -6,6 +6,9 @@ What each page sets. The API side is in the travelhues-api wiki, `concepts/admin
 |------|----------------------|-----|
 | Overview `/` | See trips planned, people, AI use, and what needs them | `/admin/desk` |
 | Accounts `/people` | Find by part of a name or the whole email, open personal details with a reason, suspend with a reason, restore, set a creator's follower band | `/admin/desk/people`, `.../unmask`, `/admin/creators/:id/follower-band` |
+| Waitlist `/waitlist` | Accept or decline requests, invite a creator by email, copy an open invite link | see travelhues-api, `concepts/partner-invites.md` |
+| Approvals `/approvals` | Approve or decline a creator who joined by invite; until then travellers do not see them | `/admin/desk/applications/:id/approve`, `.../decline` |
+| Creator setup `/creator-setup` | See whether invite emails, Instagram and YouTube are on, send a test email | see travelhues-api, `concepts/partner-invites.md` |
 | Callbacks `/callbacks` | See who asked for a call and when, open their number with a reason, mark as called or closed | `/admin/callback-requests` |
 | Creator content `/creator-content` | Feature trips; take down or put back trips, group trips and promo items | `/admin/desk/content` |
 | Website trips `/website-trips` | Pick which creators' trips show on app.travelhues.in | `/admin/website-trips` |
