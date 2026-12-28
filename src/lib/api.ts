@@ -124,6 +124,9 @@ export const adminApi = {
   requestDetails: (id: string, reason: string) =>
     api<Pick<WaitlistRequest, "name" | "dateOfBirth">>(`/admin/desk/waitlist/${id}/unmask`, send("POST", { reason })),
   restore: (id: string) => api<void>(`/admin/desk/people/${id}/restore`, send("POST")),
+  /** `days` null: until it is taken back. */
+  givePro: (id: string, days: number | null) => api<void>(`/admin/desk/people/${id}/pro`, send("PUT", { days })),
+  endPro: (id: string) => api<void>(`/admin/desk/people/${id}/pro`, { method: "DELETE" }),
   setFollowerBand: (id: string, followerBand: string) =>
     api<void>(`/admin/creators/${id}/follower-band`, send("PUT", { followerBand })),
   applications: () => api<Application[]>("/admin/desk/applications"),
