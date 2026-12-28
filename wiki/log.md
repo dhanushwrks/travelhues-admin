@@ -67,3 +67,7 @@ New `/creator-setup`: whether email, Instagram and YouTube are switched on, the 
 ## [2026-12-27] lint | Controls page and ecosystem
 
 Added Waitlist, Approvals and Creator setup to the controls page, and the landing page to the ecosystem page. No change to the site since pull request 10.
+
+## [2026-12-28] feature | Give and end Pro
+
+Accounts has Give Pro and End Pro (`src/components/pro-control.tsx`), a Pro badge and the day it runs out. The server had this since 24 December. A gift charges nobody, and History shows each one. Suspended accounts have no Give Pro.

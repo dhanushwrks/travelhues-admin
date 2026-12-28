@@ -386,6 +386,8 @@ export type DeskPerson = {
   plans: number;
   trips: number;
   followerBand: string | null;
+  /** `endsAt` null: until it is taken back. Missing from servers before Pro. */
+  pro?: { endsAt: string | null } | null;
   switchedOff: boolean;
   suspended: OffMark;
 };

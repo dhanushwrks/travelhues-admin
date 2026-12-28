@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Notice, QuietButton } from "@/components/fields";
 import { Avatar, Badge, Card, Empty, Loading, OffWithReason, PageHead, SearchBox, Tabs, Toolbar } from "@/components/page-parts";
 import { PersonalDetails } from "@/components/personal-details";
+import { ProControl } from "@/components/pro-control";
 import { adminApi } from "@/lib/api";
 import { count, day, problem } from "@/lib/format";
 import type { DeskPerson } from "@/lib/types";
@@ -103,13 +104,14 @@ export function PeopleDesk({ start }: { start: View }) {
           ) : (
             <ul className="divide-y divide-line">
               {found.people.map((row) => (
-                <li key={row.id} className="grid items-center gap-x-6 gap-y-3 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_390px]">
+                <li key={row.id} className="grid items-center gap-x-6 gap-y-3 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_480px]">
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={row.name} />
                     <div className="grid min-w-0">
                       <span className="flex items-center gap-2">
                         <span className="truncate font-medium">{row.name}</span>
                         {row.suspended ? <Badge tone="danger">Suspended</Badge> : row.switchedOff ? <Badge>Switched off</Badge> : row.creator ? <Badge tone="good">Creator</Badge> : null}
+                        {row.pro ? <Badge tone="good">Pro</Badge> : null}
                       </span>
                       <span className="truncate text-[13px] text-muted">
                         @{row.username}, {row.email}
@@ -120,6 +122,7 @@ export function PeopleDesk({ start }: { start: View }) {
                     <span>
                       {count(row.plans, "trip")} planned{row.creator ? `, ${row.trips} published or drafted` : ""}
                     </span>
+                    {row.pro ? <span>{row.pro.endsAt ? `Pro until ${day(row.pro.endsAt)}` : "Pro until you end it"}</span> : null}
                     {row.suspended ? (
                       <span className="text-danger">
                         {row.suspended.reason}, {day(row.suspended.at)}
@@ -142,6 +145,14 @@ export function PeopleDesk({ start }: { start: View }) {
                         ))}
                       </select>
                     ) : null}
+                    {row.suspended && !row.pro ? null : (
+                      <ProControl
+                        person={row}
+                        pending={pending}
+                        onGive={(days) => run(() => adminApi.givePro(row.id, days), `Gave Pro to @${row.username}`)}
+                        onEnd={() => run(() => adminApi.endPro(row.id), `Ended Pro for @${row.username}`)}
+                      />
+                    )}
                     <PersonalDetails who={`@${row.username}`} load={(reason) => personLines(row.id, reason)} />
                     {row.suspended ? (
                       <QuietButton type="button" disabled={pending} onClick={() => void run(() => adminApi.restore(row.id), `Restored @${row.username}`)}>
